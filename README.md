@@ -131,10 +131,11 @@ mesmo comando com `--overwrite`; a nova vale quando o Lambda reiniciar (ou no pr
 
 ## Agente de pesquisa
 
-`POST /api/agente` recebe uma tarefa em português ("analise o auto por obra sem alvará e diga como as Juntas
-julgam, com a base legal") e um **agente de IA** a resolve em vários passos: decide que consultas fazer,
-lê os resultados, consulta de novo se precisar e responde citando cada fonte. Ele usa quatro ferramentas
-**somente leitura**, feitas com o código que o site já usa:
+No site, a página [Agente](https://omniailab.com.br/site_publico/agente/) mostra a resposta, as contagens por
+instância, as fontes e o passo a passo do agente. Por trás, `POST /api/agente` recebe uma tarefa em português
+("analise o auto por obra sem alvará e diga como as Juntas julgam, com a base legal") e um **agente de IA** a
+resolve em vários passos: decide que consultas fazer, lê os resultados, consulta de novo se precisar e responde
+citando cada fonte. Ele usa quatro ferramentas **somente leitura**, feitas com o código que o site já usa:
 
 | Ferramenta | O que faz | Reaproveita |
 | --- | --- | --- |
@@ -594,7 +595,7 @@ mcp_server/           as mesmas ferramentas num servidor MCP (stdio)
 avaliar_agente.py     avaliação do agente; gabarito e resultados em avaliacao/
 infra/aws/            infraestrutura como código (CloudFormation/SAM) e build do pacote do Lambda
 tests/                testes da API (pytest)
-site_publico/         site: busca, detalhe, páginas Sobre e IA, pareceres e legislação
+site_publico/         site: busca, detalhe, páginas Sobre e IA, pareceres, legislação, Pergunte e Agente
 site_data/            acervo público (JSONL) e modelo da IA (versionados)
 docs/                 documentação do pipeline, capturas de tela e fonte da imagem de compartilhamento
 baixar_e_organizar_por_ato.py   pipeline de 3 estágios (Drive → texto → SIF → lei/ato)
