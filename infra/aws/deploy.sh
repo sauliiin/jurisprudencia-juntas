@@ -67,4 +67,7 @@ echo
 curl -fsS "https://$DOMAIN/health" | grep -q '"status":"ok"'
 curl -fsS -o /dev/null "https://$DOMAIN/site_publico/"
 curl -fsS "https://$DOMAIN/api/search?q=alvar%C3%A1&limit=1" | grep -q '"total"'
+# POST pelo CloudFront até o Lambda; com ou sem IA, a resposta traz as contagens do acervo.
+curl -fsS -X POST "https://$DOMAIN/api/agente" -H "Content-Type: application/json" \
+  -d '{"tarefa": "Como as Juntas julgam autos de obra sem alvará?"}' | grep -q '"contagens":\[{'
 echo "OK: https://$DOMAIN"
