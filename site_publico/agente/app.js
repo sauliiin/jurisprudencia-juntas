@@ -215,10 +215,13 @@
     if (dados.aviso) mostrar(aviso, escapar(dados.aviso));
     if (dados.resposta) mostrar(texto, formatar(dados.resposta, (dados.fontes || []).length));
     const consultas = `${dados.passos} ${dados.passos === 1 ? "consulta" : "consultas"} ao acervo`;
+    // Sem resposta, a IA não escreveu nada, mesmo que tenha sido chamada (e falhado).
     const quem =
       dados.modo === "agente"
-        ? `Resposta escrita por IA (${escapar(dados.modelo)}), que escolheu as consultas`
-        : dados.modelo
+        ? dados.resposta
+          ? `Resposta escrita por IA (${escapar(dados.modelo)}), que escolheu as consultas`
+          : `Consultas escolhidas por IA (${escapar(dados.modelo)}), sem resposta escrita`
+        : dados.resposta
           ? `Consultas por roteiro fixo; resposta escrita por IA (${escapar(dados.modelo)})`
           : "Consultas por roteiro fixo, sem IA";
     mostrar(meta, `${quem} · ${consultas} · ${segundos(dados.duracao_ms)}`);

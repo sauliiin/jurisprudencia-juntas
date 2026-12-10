@@ -354,9 +354,27 @@ def test_limite_de_uso_longo_demais_desiste(cfg: Settings) -> None:
     assert len(r["fontes"]) == 1
 
 
-def test_modelo_fora_do_ar_no_inicio(cfg: Settings) -> None:
-    r = executar_tarefa(TAREFA, cfg, modelo=ModeloFalso([ModeloIndisponivel("URLError")]))
-    assert (r["motivo"], r["resposta"], r["fontes"]) == ("modelo_indisponivel", None, [])
+@pytest.mark.parametrize(
+    "falha",
+    [ModeloIndisponivel("URLError"), ModeloIndisponivel("HTTP 429", status=429, espera=60.0)],
+    ids=["fora_do_ar", "cota_esgotada"],
+)
+def test_modelo_indisponivel_no_inicio_usa_o_roteiro(cfg: Settings, falha: ModeloIndisponivel) -> None:
+    modelo = ModeloFalso([falha])
+    r = executar_tarefa(TAREFA, cfg, modelo=modelo, rastro=True, dormir=pytest.fail)
+    assert (r["modo"], r["motivo"], r["resposta"]) == ("roteiro", "modelo_indisponivel", None)
+    assert r["aviso"] == loop.AVISO_SEM_MODELO
+    # Uma chamada só: o roteiro não pede ao modelo, fora do ar, que escreva a resposta.
+    assert r["chamadas_modelo"] == len(modelo.pedidos) == 1
+    assert r["rastro"][0]["erro"] == str(falha)
+    assert [p["ferramenta"] for p in r["rastro"][1:]] == [
+        "buscar_entendimento",
+        "contar_resultados",
+        "buscar_decisoes",
+        "buscar_legislacao",
+    ]
+    assert r["contagens"][0]["total"] == 3
+    assert {f["tipo"] for f in r["fontes"]} == {"entendimento", "contagem", "decisao"}
 
 
 def test_log_do_agente_sem_o_texto_da_tarefa(cfg: Settings, caplog) -> None:
