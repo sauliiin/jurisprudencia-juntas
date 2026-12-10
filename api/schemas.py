@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 Instancia = Literal["todas", "1a_instancia", "2a_instancia"]
 ModoBusca = Literal["phrase", "words", "any"]
@@ -113,3 +113,92 @@ class DetalheErro(BaseModel):
 
 class Erro(BaseModel):
     erro: DetalheErro
+
+
+# ---------- Agente (/api/agente) ----------
+
+
+class PedidoAgente(BaseModel):
+    tarefa: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=10, max_length=1000),
+        Field(
+            description="A tarefa, em português.",
+            examples=[
+                "Analise o auto de infração por obra sem alvará e diga como as Juntas costumam julgar, "
+                "com a base legal."
+            ],
+        ),
+    ]
+    rastro: bool = Field(default=False, description="Inclui o rastro de cada passo (modelo e ferramentas).")
+
+
+class FonteAgente(BaseModel):
+    n: int = Field(description="Número usado nas citações da resposta ([1], [2]...).")
+    tipo: Literal["decisao", "entendimento", "legislacao", "contagem"]
+    id: str = Field(description="file_id da decisão, título do tópico, arquivo#artigo ou a chave da contagem.")
+    titulo: str
+    texto: str = Field(description="O que a ferramenta trouxe: trecho da decisão, tópico ou artigo vigente inteiro.")
+    link: str | None = Field(default=None, description="Decisão no site, documento ou norma no Google Drive.")
+    citada: bool = Field(description="Se a resposta cita esta fonte.")
+
+
+class InfracaoContada(BaseModel):
+    infracao: str
+    decisoes: int
+
+
+class ContagemResultados(BaseModel):
+    total: int = Field(description="Decisões com a infração (cada decisão conta uma vez).")
+    sem_resultado: int = Field(description="Decisões cujo resultado a regra de leitura não identificou.")
+    por_resultado: dict[str, int] = Field(description="Categorias originais, todas, mesmo com zero.")
+    por_efeito: dict[str, int] = Field(description="Efeito no auto, pela tabela de api/services/resultados.py.")
+
+
+class Contagem(ContagemResultados):
+    n: int = Field(description="Número da contagem nas citações.")
+    consulta: str
+    instancia: str
+    infracoes: list[InfracaoContada] = Field(description="As infrações dos autos que entraram na conta.")
+    parecidas: list[InfracaoContada] = Field(default_factory=list)
+    por_instancia: dict[str, ContagemResultados]
+
+
+class Citacoes(BaseModel):
+    validas: int = Field(description="Citações [n] mantidas: cada uma aponta para uma fonte consultada.")
+    removidas: int = Field(description="Citações retiradas por não corresponderem a nenhuma fonte.")
+    citadas: list[int]
+    numeros_nao_conferidos: list[int] = Field(
+        description="Números de frases que citam uma contagem e não aparecem nela (para conferir)."
+    )
+
+
+class PassoAgente(BaseModel):
+    n: int
+    tipo: Literal["modelo", "ferramenta"]
+    duracao_ms: float
+    ferramenta: str | None = None
+    argumentos: dict[str, Any] | None = None
+    resultados: int | None = None
+    erro: str | None = None
+    nota: str | None = Field(default=None, description="O que o modelo escreveu junto com o pedido de ferramentas.")
+    pedidas: list[str] | None = Field(default=None, description="Ferramentas que o modelo pediu nesta chamada.")
+    tokens: int | None = None
+
+
+class RespostaAgente(BaseModel):
+    tarefa: str
+    resposta: str | None = Field(description="Texto final, com as citações [n] já conferidas; null sem IA.")
+    aviso: str | None = Field(default=None, description="Limite atingido, IA indisponível, citação retirada...")
+    modelo: str | None = None
+    modo: Literal["agente", "roteiro"] = Field(
+        description="agente: o modelo escolheu as ferramentas; roteiro: o código escolheu (sem tool calling)."
+    )
+    motivo: Literal["ok", "limite_passos", "limite_tempo", "sem_chave", "modelo_indisponivel", "ferramentas_recusadas"]
+    passos: int = Field(description="Chamadas de ferramenta.")
+    chamadas_modelo: int
+    citacoes: Citacoes
+    fontes: list[FonteAgente] = Field(description="Tudo o que as ferramentas trouxeram, na ordem dos números.")
+    contagens: list[Contagem] = Field(description="Contagens exatas, feitas nos dados.")
+    rastro: list[PassoAgente] | None = Field(default=None, description="Cada passo, se o pedido trouxe rastro=true.")
+    duracao_ms: float
