@@ -455,6 +455,9 @@ def executar_tarefa(
             if ex.passos == 0:
                 _roteiro(ex)
             bruto = _escrever(ex)
+        elif ex.motivo == "modelo_indisponivel" and ex.passos == 0:
+            # Fora do ar (ou sem cota) já na primeira chamada: as fontes do roteiro, sem chamar o modelo de novo.
+            _roteiro(ex)
 
     fontes = list(ex.ferramentas.fontes)
     avisos: list[str] = []

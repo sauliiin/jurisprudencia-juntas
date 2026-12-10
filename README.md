@@ -146,7 +146,7 @@ citando cada fonte. Ele usa quatro ferramentas **somente leitura**, feitas com o
 
 ```mermaid
 flowchart TD
-    tarefa(["POST /api/agente: tarefa em português"]) --> tem{"Chave do modelo e<br/>tool calling aceito?"}
+    tarefa(["POST /api/agente: tarefa em português"]) --> tem{"Chave do modelo, serviço no ar<br/>e tool calling aceito?"}
     tem -- sim --> modelo["Modelo planeja e pede ferramentas<br/>(várias de uma vez, em paralelo)"]
     modelo -- tool_calls --> exec["Código valida os argumentos (Pydantic)<br/>e executa a consulta, só leitura"]
     exec --> obs["Observação curta, com as fontes<br/>já numeradas [n]"]
@@ -175,8 +175,10 @@ flowchart TD
    29). Perto do limite, o pedido vai com `tool_choice: none` e o modelo tem de responder com o que já tem, com
    aviso. Erros passageiros têm uma nova tentativa: limite de uso (HTTP 429, se a espera pedida couber no tempo)
    e chamada de ferramenta malformada (`tool_use_failed`).
-5. **Plano B:** sem chave, ou se o provedor recusar `tools`, entra um roteiro fixo (Entendimento, infração mais
-   próxima, contagem, decisões e a legislação citada nos autos). Quem pergunta nunca fica sem nada.
+5. **Plano B:** sem chave, com o serviço fora do ar (ou a cota esgotada) já na primeira chamada, ou se o
+   provedor recusar `tools`, entra um roteiro fixo (Entendimento, infração mais próxima, contagem, decisões e a
+   legislação citada nos autos). Se a falha vem no meio da tarefa, voltam as fontes já encontradas. Quem
+   pergunta nunca fica sem nada.
 
 **Guardrails no código, não só no prompt:**
 
