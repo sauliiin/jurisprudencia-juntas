@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import math
 import re
 import sqlite3
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
@@ -217,6 +219,32 @@ def _somar(destino: dict, resultado: str | None, instancia: str, n: int) -> None
 _VAZIAS_INFRACAO = VAZIAS - {"sem", "com", "nao"}
 
 
+# Palavras de enunciado ("analise o auto... com a base legal") não indicam a infração.
+_VAZIAS_TAREFA = _VAZIAS_INFRACAO | frozenset(
+    [
+        "auto",
+        "infracao",
+        "base",
+        "legal",
+        "junta",
+        "julgar",
+        "julgam",
+        "julgado",
+        "julgada",
+        "julgamento",
+        "analise",
+        "analisar",
+        "diga",
+        "dizer",
+        "costumam",
+        "costuma",
+        "decisao",
+        "recurso",
+        "acervo",
+    ]
+)
+
+
 @dataclass(frozen=True)
 class Infracao:
     nome: str = field(compare=False)
@@ -246,6 +274,26 @@ def infracoes(con: sqlite3.Connection) -> list[Infracao]:
             )
         )
     return sorted(saida, key=lambda i: (-i.decisoes, i.nome))
+
+
+def infracao_mais_proxima(con: sqlite3.Connection, texto: str, minimo: int = 2) -> tuple[Infracao, list[str]] | None:
+    """A infração que mais partilha termos raros com um texto livre, e esses termos na ordem do texto.
+
+    Para o roteiro fixo do agente, que não tem modelo para escolher: "Analise o auto por obra sem
+    alvará..." -> a infração de obra sem alvará com mais decisões e ["obra", "sem", "alvara"].
+    """
+    alvo = termos(texto, _VAZIAS_TAREFA)
+    todas = infracoes(con)
+    df: Counter[str] = Counter(t for i in todas for t in i.termos)
+
+    def nota(i: Infracao) -> float:
+        return sum(math.log(1 + len(todas) / df[t]) for t in set(alvo) & i.termos)
+
+    candidatas = [i for i in todas if len(set(alvo) & i.termos) >= minimo]
+    if not candidatas:
+        return None
+    melhor = max(candidatas, key=lambda i: (len(set(alvo) & i.termos), nota(i), i.decisoes))
+    return melhor, list(dict.fromkeys(t for t in alvo if t in melhor.termos))
 
 
 def contar_resultados(con: sqlite3.Connection, infracao: str, instancia: str = "todas") -> dict:

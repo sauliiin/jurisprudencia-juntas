@@ -15,15 +15,15 @@ import json
 import logging
 import re
 import time
-import urllib.error
-import urllib.request
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
-from api import __version__, entendimento
+from api import entendimento
 from api.config import Settings
+from api.services import llm
 from api.services.bm25 import IndiceBm25, termos
+from api.services.llm import ModeloIndisponivel, chave_da_api
 
 log = logging.getLogger("api")
 
@@ -35,10 +35,6 @@ NAO_TRATA = "O Entendimento das Juntas não trata deste tema."
 
 class EntendimentoIndisponivel(RuntimeError):
     """Nem o JSON dos tópicos nem o acervo de pareceres estão disponíveis."""
-
-
-class ModeloIndisponivel(RuntimeError):
-    """O serviço de IA não respondeu (sem chave, limite esgotado, erro ou demora)."""
 
 
 # ---------- Busca nos tópicos ----------
@@ -164,57 +160,21 @@ def conferir_citacoes(texto: str, n_fontes: int) -> tuple[str, int]:
 
 # ---------- Chamada ao modelo ----------
 
-_chave_cache: dict[str, str] = {}
 
-
-def chave_da_api(settings: Settings) -> str | None:
-    """A chave do serviço: variável de ambiente (local) ou parâmetro SecureString do SSM (Lambda)."""
-    if settings.llm_api_key:
-        return settings.llm_api_key.get_secret_value() or None
-    nome = settings.llm_api_key_ssm
-    if not nome:
-        return None
-    if nome not in _chave_cache:
-        try:
-            import boto3  # já vem no runtime Python do Lambda
-
-            resposta = boto3.client("ssm").get_parameter(Name=nome, WithDecryption=True)
-            _chave_cache[nome] = resposta["Parameter"]["Value"]
-        except Exception as exc:  # parâmetro inexistente, sem permissão, sem rede
-            log.warning("chave_llm_indisponivel", extra={"detalhe": type(exc).__name__})
-            return None
-    return _chave_cache[nome]
+def sem_pensamento(texto: str) -> str:
+    """Tira o "pensar em voz alta" (<think>...</think>) de modelos que o mandam junto com a resposta."""
+    return re.sub(r"<think>.*?</think>", "", texto, flags=re.S).strip()
 
 
 def chamar_modelo(msgs: list[dict], settings: Settings, chave: str) -> str:
     pedido = {"model": settings.llm_modelo, "messages": msgs, "temperature": 0.1, "max_tokens": 600}
-    corpo = json.dumps(pedido).encode("utf-8")
-    req = urllib.request.Request(
-        settings.llm_url,
-        data=corpo,
-        headers={
-            "Authorization": f"Bearer {chave}",
-            "Content-Type": "application/json",
-            # Alguns provedores recusam o User-Agent padrão do urllib.
-            "User-Agent": f"omniai-jurisprudencia/{__version__}",
-        },
-        method="POST",
-    )
     try:
-        with urllib.request.urlopen(req, timeout=settings.llm_timeout) as resp:
-            dados = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise ModeloIndisponivel(f"HTTP {exc.code}") from exc
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-        raise ModeloIndisponivel(type(exc).__name__) from exc
-    try:
-        texto = dados["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, TypeError) as exc:
+        texto = llm.mensagem(llm.postar_chat(settings, chave, pedido, settings.llm_timeout))["content"]
+    except KeyError as exc:
         raise ModeloIndisponivel("resposta sem texto") from exc
     if not isinstance(texto, str) or not texto.strip():
         raise ModeloIndisponivel("resposta vazia")
-    # Modelos que "pensam" em voz alta (<think>...</think>) não devem mostrar isso.
-    return re.sub(r"<think>.*?</think>", "", texto, flags=re.S).strip()
+    return sem_pensamento(texto)
 
 
 # ---------- Resposta ----------

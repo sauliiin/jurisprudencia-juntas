@@ -41,10 +41,12 @@ TipoFonte = Literal["decisao", "entendimento", "legislacao", "contagem"]
 NOMES: Final = ("buscar_decisoes", "buscar_entendimento", "buscar_legislacao", "contar_resultados")
 
 # Quanto de cada fonte vai para o modelo; a resposta da API leva o texto inteiro.
-CHARS_TRECHO: Final = 450
-CHARS_TOPICO: Final = 1500
-CHARS_ARTIGO: Final = 1200
-MAX_INFRACOES_OBSERVACAO: Final = 5
+# O plano gratuito dos provedores limita tokens por minuto: o que vai ao modelo é enxuto.
+CHARS_TRECHO: Final = 250
+CHARS_TOPICO: Final = 700
+CHARS_ARTIGO: Final = 600
+CHARS_INFRACAO: Final = 140
+MAX_INFRACOES_OBSERVACAO: Final = 3
 
 # Argumentos em texto livre vão para o log só como tamanho: podem trazer dados pessoais.
 TEXTO_LIVRE: Final = frozenset({"consulta", "infracao"})
@@ -143,16 +145,15 @@ class Ferramentas:
             Field(
                 min_length=2,
                 max_length=300,
-                description='Palavras-chave, todas obrigatórias, sem acento ou plural: "obra sem alvará", "passeio".',
+                description='Poucas palavras-chave: "obra sem alvará", "passeio".',
             ),
         ],
         instancia: Annotated[Instancia, Field(description="Instância da decisão.")] = "todas",
         ano: Annotated[str, Field(pattern=r"^(\d{4})?$", description="Ano da decisão (AAAA); vazio: todos.")] = "",
         limite: Annotated[int, Field(ge=1, le=8, description="Quantas decisões devolver.")] = 5,
     ) -> dict[str, Any]:
-        """Busca decisões das Juntas (1ª e 2ª instância) pelo texto. Devolve as mais relevantes, cada uma com
-        resultado, efeito no auto, infrações e dispositivos legais dos autos e um trecho, mais o total de
-        decisões encontradas. Use poucas palavras; sem resultado, tente menos ou outras palavras."""
+        """Decisões das Juntas com todas as palavras da consulta: as mais relevantes, com resultado, efeito no
+        auto, infrações, dispositivos legais dos autos e um trecho, e o total encontrado."""
         with closing(conectar(self.settings.indice)) as con:
             achado = busca.buscar(
                 con, busca.ParametrosBusca(q=consulta, instancia=instancia, modo="words", ano=ano, limit=limite)
@@ -173,7 +174,7 @@ class Ferramentas:
                     "decisao": titulo,
                     "resultado": resultados.categoria(item["resultado"]),
                     "efeito_no_auto": resultados.efeito_no_auto(item["resultado"], item["instancia"]),
-                    "infracoes": sorted({a["infracao"].upper() for a in autos if a.get("infracao")}),
+                    "infracoes": sorted({a["infracao"].upper()[:CHARS_INFRACAO] for a in autos if a.get("infracao")}),
                     "dispositivos": sorted(
                         {a["dispositivo_legal_transgredido"] for a in autos if a.get("dispositivo_legal_transgredido")}
                     ),
@@ -186,8 +187,8 @@ class Ferramentas:
         self,
         consulta: Annotated[str, Field(min_length=2, max_length=300, description="Tema ou pergunta, em português.")],
     ) -> dict[str, Any]:
-        """Busca no Entendimento das Juntas (Vade Mecum de jurisprudência administrativa, 2026) os tópicos que
-        tratam do tema: até 3, com o texto. É a posição consolidada das Juntas; lista vazia se nenhum trata."""
+        """Tópicos do Entendimento das Juntas (Vade Mecum 2026, a posição consolidada delas) sobre o tema: até 3,
+        com o texto."""
         doc = pergunta.carregar(self.settings)
         topicos = []
         for t in doc.buscar(consulta):
@@ -201,18 +202,14 @@ class Ferramentas:
             str,
             Field(
                 max_length=300,
-                description=(
-                    'Tema ("alvará de construção"), ou a citação de um auto como vem na decisão '
-                    '("LEI 9725/09 - ART. 18").'
-                ),
+                description='Tema ("alvará de construção") ou citação de um auto ("LEI 9725/09 - ART. 18").',
             ),
         ] = "",
         norma: Annotated[str, Field(max_length=60, description='Norma: "Lei 9.725", "Decreto 16.881".')] = "",
         artigo: Annotated[str, Field(max_length=20, description='Número do artigo: "18", "45-A".')] = "",
     ) -> dict[str, Any]:
-        """Busca artigos da legislação municipal de Belo Horizonte, na redação vigente: por tema, pela citação de
-        um auto, ou por norma e artigo. Diz se o artigo foi revogado e avisa quando ele não está no acervo
-        (o acervo tem só as normas aplicadas pelas Juntas; não tem Constituição nem leis federais)."""
+        """Artigos vigentes da legislação municipal de BH aplicada pelas Juntas: por tema, pela citação de um auto
+        ou por norma e artigo. Avisa se o artigo foi revogado ou não está no acervo (sem leis federais)."""
         leg = legislacao.carregar(self.settings)
         aviso = None
         if artigo:
@@ -264,26 +261,25 @@ class Ferramentas:
             Field(
                 min_length=3,
                 max_length=300,
-                description='A infração, como aparece nos autos: "obra sem alvará", "DEIXAR DE CONSTRUIR PASSEIO".',
+                description='A infração, como nos autos: "obra sem alvará", "DEIXAR DE CONSTRUIR PASSEIO".',
             ),
         ],
         instancia: Annotated[Instancia, Field(description="Instância das decisões contadas.")] = "todas",
     ) -> dict[str, Any]:
-        """Conta, nos dados e não por estimativa, quantas decisões de uma infração tiveram cada resultado
-        (indeferido, deferido, parcialmente deferido, não conhecido, extinto, diligência, sem resultado) e o
-        efeito no auto (mantido, cancelado...), por instância. Use os números exatamente como vierem."""
+        """Contagem exata, nos dados, das decisões de uma infração por resultado e por efeito no auto (mantido,
+        cancelado...), em cada instância."""
         with closing(conectar(self.settings.indice)) as con:
             r = busca.contar_resultados(con, infracao, instancia)
         nomes = [i["infracao"] for i in r["infracoes"]]
         observacao: dict[str, Any] = {
-            "infracoes": nomes[:MAX_INFRACOES_OBSERVACAO],
+            "infracoes": [nome[:CHARS_INFRACAO] for nome in nomes[:MAX_INFRACOES_OBSERVACAO]],
             "outras_infracoes": max(len(nomes) - MAX_INFRACOES_OBSERVACAO, 0),
             "total": r["total"],
             "sem_resultado": r["sem_resultado"],
         }
         if not r["total"]:
             if r["parecidas"]:
-                observacao["parecidas"] = [p["infracao"] for p in r["parecidas"]]
+                observacao["parecidas"] = [p["infracao"][:CHARS_INFRACAO] for p in r["parecidas"]]
                 observacao["aviso"] = "Nenhuma infração com todos esses termos: tente uma das parecidas, pelo nome."
             else:
                 observacao["aviso"] = "Nenhuma decisão do acervo tem infração com esses termos."
@@ -307,7 +303,7 @@ class Ferramentas:
 
     # ---------- Execução pelo nome, como o modelo pede ----------
 
-    def executar(self, nome: str, argumentos: dict[str, Any]) -> Observacao:
+    def executar(self, nome: str, argumentos: dict[str, Any], passo: int | None = None) -> Observacao:
         """Valida os argumentos pela assinatura da ferramenta, executa e registra no log.
 
         Erros (ferramenta desconhecida, argumento inválido, acervo indisponível) voltam como
@@ -335,6 +331,7 @@ class Ferramentas:
         log.info(
             "agente_ferramenta",
             extra={
+                "passo": passo,
                 "ferramenta": nome,
                 "argumentos": argumentos_para_log(argumentos),
                 "resultados": obs.resultados,
