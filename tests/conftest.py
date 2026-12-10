@@ -165,6 +165,27 @@ LEGISLACAO = [
 ]
 
 
+ENTENDIMENTO = {
+    "arquivo": "ENTENDIMENTO JUNTAS 2026.docx",
+    "link": "https://drive.google.com/file/d/ent/view",
+    "modificado_em": "2026-11-01T10:00:00Z",
+    "topicos": [
+        {
+            "titulo": "CAPÍTULO IV – OBRAS › 2 - Alvará de construção. › 2.2 - Auto emitido durante o bate-estaca",
+            "texto": "A fase de fundação já é obra: correta a autuação por obra sem alvará de construção.",
+        },
+        {
+            "titulo": "CAPÍTULO VI – TEMAS DE DIREITO › 1 - Dupla visita.",
+            "texto": "A dupla visita exige notificação antes do auto de infração.",
+        },
+        {
+            "titulo": "CAPÍTULO III – LIMPEZA URBANA › 1.4 - Autuação para roçar lote penhorado",
+            "texto": "A penhora não retira do proprietário o dever de roçar o lote.",
+        },
+    ],
+}
+
+
 @pytest.fixture(scope="session")
 def pasta_dados(tmp_path_factory: pytest.TempPathFactory) -> Path:
     raiz = tmp_path_factory.mktemp("acervo")
@@ -187,6 +208,7 @@ def pasta_dados(tmp_path_factory: pytest.TempPathFactory) -> Path:
     dados = raiz / "dados"
     dados.mkdir()
     (dados / "votos.jsonl").write_text("{}\n", encoding="utf-8")
+    (dados / "entendimento.json").write_text(json.dumps(ENTENDIMENTO, ensure_ascii=False), encoding="utf-8")
     (dados / "legislacao.jsonl").write_text(
         "".join(json.dumps(norma, ensure_ascii=False) + "\n" for norma in LEGISLACAO), encoding="utf-8"
     )

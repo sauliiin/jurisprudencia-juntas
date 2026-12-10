@@ -38,3 +38,16 @@ omit = ["api/__main__.py"]
 fail_under = 80
 show_missing = true
 skip_covered = false
+
+[tool.mypy]
+python_version = "3.12"
+# Modo estrito no código do agente e do servidor MCP. O resto de api/ ainda não passa no
+# mypy (5 erros: api/logs.py, api/routes/acervo.py e o boto3 sem stubs em pergunta.py) e
+# entra só como dependência, sem relatar erros, até ser corrigido.
+files = ["api/agente"]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["api.*"]
+follow_imports = "silent"
