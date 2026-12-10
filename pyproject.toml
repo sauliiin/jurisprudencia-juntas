@@ -42,7 +42,7 @@ skip_covered = false
 [tool.mypy]
 python_version = "3.12"
 # Modo estrito no código do agente e do servidor MCP. O resto de api/ ainda não passa no
-# mypy (5 erros: api/logs.py, api/routes/acervo.py e o boto3 sem stubs em pergunta.py) e
+# mypy (5 erros: api/logs.py, api/routes/acervo.py e o boto3 sem stubs em services/llm.py) e
 # entra só como dependência, sem relatar erros, até ser corrigido.
 files = ["api/agente", "api/routes/agente.py", "mcp_server", "avaliar_agente.py"]
 strict = true
