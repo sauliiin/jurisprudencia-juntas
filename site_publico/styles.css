@@ -195,7 +195,6 @@
   --btn-grad-hover: linear-gradient(90deg, #c4b5fd, #f9a8d4);
 }
 
-
 /* Cyberpunk: as cores do site original (preto-azulado, ciano, rosa e amarelo neon). */
 :root[data-theme="cyberpunk"] {
   color-scheme: dark;
@@ -2268,7 +2267,7 @@ body[data-ia="legislacao"] .text-preview {
 
 /* ---------- Telas médias ---------- */
 
-@media (max-width: 1180px) {
+@media (max-width: 1360px) {
   .topnav .nav-link:not(.nav-destaque) {
     display: none;
   }
@@ -2286,19 +2285,8 @@ body[data-ia="legislacao"] .text-preview {
   display: none;
 }
 
-@media (max-width: 1020px) {
-  .searchbar {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      "campo toggle buscar"
-      "filtros filtros filtros";
-  }
-
-  .filtros-toggle {
-    display: inline-flex;
-    height: 44px;
-  }
-
+/* Menu do topo: os botões viram ícones antes que os cinco modos encostem em "Mais". */
+@media (max-width: 1160px) {
   .nav-destaque {
     padding: 6px 8px;
   }
@@ -2310,6 +2298,28 @@ body[data-ia="legislacao"] .text-preview {
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
+  }
+
+  .modo {
+    padding: 5px 9px;
+  }
+
+  .topbar .menu-rotulo {
+    display: none;
+  }
+}
+
+@media (max-width: 1020px) {
+  .searchbar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "campo toggle buscar"
+      "filtros filtros filtros";
+  }
+
+  .filtros-toggle {
+    display: inline-flex;
+    height: 44px;
   }
 
   .filtros {
@@ -2889,5 +2899,265 @@ body[data-ia="legislacao"] .text-preview {
 
   .fonte-texto {
     padding: var(--s-3) var(--s-4);
+  }
+}
+
+/* ---------- Agente de pesquisa (agente/) ---------- */
+
+.tarefa-form {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.tarefa-form textarea {
+  width: 100%;
+  min-height: 92px;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r);
+  background: var(--field-bg);
+  box-shadow: var(--field-shadow);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.55;
+  resize: vertical;
+  outline: none;
+  transition: border-color var(--t), box-shadow var(--t);
+}
+
+.tarefa-form textarea::placeholder {
+  color: var(--muted);
+}
+
+.tarefa-form textarea:hover {
+  border-color: var(--field-border-hover);
+}
+
+.tarefa-form textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--glow);
+}
+
+.tarefa-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.tarefa-rodape .btn {
+  gap: var(--s-2);
+  height: 44px;
+  padding: 0 var(--s-5);
+}
+
+.tarefa-contador {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.contagens {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.contagem {
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  scroll-margin-top: calc(var(--topbar-h) + var(--s-4));
+}
+
+.contagem-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.contagem-resumo {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
+.contagem-tabela {
+  margin-top: var(--s-3);
+  overflow-x: auto;
+}
+
+.contagem-tabela table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.contagem-tabela th,
+.contagem-tabela td {
+  padding: 6px var(--s-3);
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.contagem-tabela th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+
+.contagem-tabela thead th {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.contagem-tabela tbody tr:last-child th,
+.contagem-tabela tbody tr:last-child td {
+  border-bottom: 0;
+  color: var(--muted);
+}
+
+.contagem-infracoes {
+  margin-top: var(--s-2);
+  font-size: 13px;
+}
+
+.contagem-infracoes summary {
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.contagem-infracoes ul {
+  margin: var(--s-2) 0 0;
+  padding-left: var(--s-5);
+}
+
+.fontes-resumo {
+  margin: 0 0 var(--s-3);
+  font-size: 13px;
+}
+
+.fonte-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.tag-fonte::before {
+  display: none;
+}
+
+.tag-decisao {
+  background: var(--info-bg);
+  color: var(--info-ink);
+}
+
+.tag-entendimento {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.tag-legislacao {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+.tag-contagem {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+
+.fonte-link {
+  margin: var(--s-3) 0 0;
+  font-size: 14px;
+}
+
+.rastro {
+  margin-top: var(--s-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+
+.rastro[hidden] {
+  display: none;
+}
+
+.rastro-titulo {
+  padding: var(--s-3) var(--s-4);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rastro[open] .rastro-titulo {
+  border-bottom: 1px solid var(--line);
+}
+
+.rastro-lista {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-3) var(--s-4) var(--s-4) var(--s-8);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.rastro-passo {
+  padding-left: var(--s-1);
+}
+
+.rastro-passo > div {
+  display: inline;
+}
+
+.rastro-quem {
+  font-weight: 650;
+}
+
+.rastro-modelo .rastro-quem {
+  color: var(--accent-text);
+}
+
+.rastro-tempo {
+  margin-left: var(--s-2);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rastro-args {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.rastro-args code {
+  padding: 1px 6px;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.rastro-erro {
+  margin: 2px 0 0;
+  color: var(--bad-ink);
+  font-size: 13px;
+}
+
+@media (max-width: 860px) {
+  .contagem {
+    padding: var(--s-3) var(--s-4);
+  }
+
+  .rastro-lista {
+    padding-left: var(--s-6);
   }
 }
