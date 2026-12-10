@@ -47,6 +47,10 @@ class Settings(BaseSettings):
             "Vazio: dados_dir/entendimento.json."
         ),
     )
+    legislacao: Path | None = Field(
+        default=None,
+        description="Legislação dividida em artigos (o JSONL do site). Vazio: dados_dir/legislacao.jsonl.",
+    )
     llm_url: str = Field(
         default="https://api.groq.com/openai/v1/chat/completions",
         description="Endpoint de chat no formato da OpenAI (Groq, Gemini, OpenRouter, Cloudflare...).",
