@@ -17,7 +17,9 @@
 > 81% precision@5 on held-out data). Tested with pytest (99% coverage), linted with ruff, built and
 > smoke-tested in GitHub Actions. Deployed serverless on AWS (CloudFront, private S3 with OAC, API Gateway,
 > Lambda on Graviton, Route 53, ACM) with CloudFormation/SAM and keyless GitHub Actions deploys via OIDC.
-> Next step: answers generated with Bedrock.
+> An **AI agent** (`POST /api/agente`) plans and calls four read-only tools (OpenAI-style tool calling, a
+> hand-written loop with step and time limits, guardrails enforced in code), with the same tools exposed as an
+> **MCP server** and a 20-task evaluation set with adversarial cases.
 
 ![Tela inicial do OmniAI · Jurisprudência](docs/screenshots/depois/desktop-inicial.png)
 
@@ -126,6 +128,155 @@ aws ssm put-parameter --region sa-east-1 --name /omniailab/llm-api-key --type Se
 O Lambda lê o parâmetro na primeira pergunta (permissão só para ele, no template). Para trocar a chave, rode o
 mesmo comando com `--overwrite`; a nova vale quando o Lambda reiniciar (ou no próximo deploy). Local:
 `JURIS_LLM_API_KEY=SUA_CHAVE python -m api`.
+
+## Agente de pesquisa
+
+`POST /api/agente` recebe uma tarefa em português ("analise o auto por obra sem alvará e diga como as Juntas
+julgam, com a base legal") e um **agente de IA** a resolve em vários passos: decide que consultas fazer,
+lê os resultados, consulta de novo se precisar e responde citando cada fonte. Ele usa quatro ferramentas
+**somente leitura**, feitas com o código que o site já usa:
+
+| Ferramenta | O que faz | Reaproveita |
+| --- | --- | --- |
+| `buscar_decisoes(consulta, instancia, ano, limite)` | Decisões, com resultado, efeito no auto e dispositivos citados | a busca FTS5 de `/api/search` |
+| `buscar_entendimento(consulta)` | Até 3 tópicos do Entendimento das Juntas | o BM25 do Pergunte ao Entendimento |
+| `buscar_legislacao(consulta, norma, artigo)` | Artigos vigentes, por tema, por norma e artigo ou pela citação do auto ("LEI 9725/09 - ART. 8º") | o JSONL da página de legislação |
+| `contar_resultados(infracao, instancia)` | Contagem **exata**, nos dados, por resultado e por efeito no auto | o índice público |
+
+```mermaid
+flowchart TD
+    tarefa(["POST /api/agente: tarefa em português"]) --> tem{"Chave do modelo e<br/>tool calling aceito?"}
+    tem -- sim --> modelo["Modelo planeja e pede ferramentas<br/>(várias de uma vez, em paralelo)"]
+    modelo -- tool_calls --> exec["Código valida os argumentos (Pydantic)<br/>e executa a consulta, só leitura"]
+    exec --> obs["Observação curta, com as fontes<br/>já numeradas [n]"]
+    obs --> limite{"Passos e tempo<br/>dentro do limite?"}
+    limite -- sim --> modelo
+    limite -- "não" --> forcar["tool_choice: none<br/>o modelo responde com o que tem + aviso"]
+    tem -- "não" --> roteiro["Roteiro fixo: o código escolhe as ferramentas<br/>(o modelo, se houver, só escreve)"]
+    modelo -- resposta --> guard
+    forcar --> guard
+    roteiro --> guard
+    guard["Guardrails no código: citação [n] sem fonte sai,<br/>números conferidos com a contagem,<br/>resposta sem fonte é descartada"] --> saida(["resposta + fontes + contagens + rastro opcional"])
+    exec -. "log JSON por passo" .-> logs[("stdout / CloudWatch")]
+```
+
+### Como o agente decide
+
+1. **O modelo planeja.** Ele recebe a tarefa, as regras e as quatro ferramentas descritas em JSON Schema
+   (formato `tools` da OpenAI). Escolhe quais chamar e com que argumentos; o que já sabe que vai precisar, pede
+   de uma vez, em paralelo, o que economiza rodadas e tokens.
+2. **O código executa.** Os argumentos são validados pelo mesmo modelo Pydantic que gera o schema (argumento
+   errado volta como erro, que o modelo lê e corrige), a consulta roda só em leitura e a observação volta curta,
+   com cada fonte já numerada.
+3. **O modelo observa e decide de novo:** responder, ou consultar mais. Sem resultado, tenta outras palavras
+   (a contagem sugere as infrações parecidas); se uma decisão cita "LEI 8616/03 - ART. 15", busca o artigo.
+4. **Limites, impostos pelo código:** até 6 chamadas de ferramenta e 24 segundos por tarefa (o Lambda corta em
+   29). Perto do limite, o pedido vai com `tool_choice: none` e o modelo tem de responder com o que já tem, com
+   aviso. Erros passageiros têm uma nova tentativa: limite de uso (HTTP 429, se a espera pedida couber no tempo)
+   e chamada de ferramenta malformada (`tool_use_failed`).
+5. **Plano B:** sem chave, ou se o provedor recusar `tools`, entra um roteiro fixo (Entendimento, infração mais
+   próxima, contagem, decisões e a legislação citada nos autos). Quem pergunta nunca fica sem nada.
+
+**Guardrails no código, não só no prompt:**
+
+- só se cita o que veio de uma ferramenta: o número [n] que não corresponde a uma fonte consultada sai da
+  resposta, com aviso;
+- números de decisões saem de `contar_resultados`, feita nos dados, nunca do modelo; nas frases que citam uma
+  contagem, cada número é conferido, e o que não bater é apontado no aviso;
+- resposta que não se apoia em nenhuma consulta é descartada, a não ser a recusa ("Não encontrei no acervo base
+  para responder a isto") ou a negativa de dar opinião pessoal;
+- nenhuma ferramenta escreve: o agente não tem como alterar decisões, autos ou o índice.
+
+**Mantido ou cancelado.** O resultado de cada decisão continua com as categorias originais (indeferido,
+deferido, parcialmente deferido, não conhecido, extinto, diligência, sem resultado). O agente acrescenta o
+`efeito_no_auto`: indeferido = mantido; deferido = cancelado; parcialmente deferido = parcial; não conhecido =
+mantido sem análise do mérito; os demais = não se aplica. A tabela fica num lugar só,
+[api/services/resultados.py](api/services/resultados.py), com uma tabela por instância. Na 2ª instância há o
+**reexame necessário** (art. 7º do Decreto 16.881/2018): a JIRFI revê de ofício a decisão que cancela multa acima
+de R$ 5.000, e ali "manter a decisão" significa manter o cancelamento. Esses casos estão documentados no arquivo,
+para revisão. A resposta sempre traz o total e quantas decisões ficaram sem resultado lido.
+
+**Por que um loop próprio, e não LangChain ou LangGraph:** são algumas centenas de linhas em
+[api/agente/loop.py](api/agente/loop.py), sem dependência nova. Cada passo fica visível e testável com um modelo
+falso, e o custo de cada tarefa é previsível.
+
+```bash
+curl -X POST http://localhost:8000/api/agente -H 'Content-Type: application/json' \
+  -d '{"tarefa": "Como as Juntas julgam autos por obra sem alvará de construção?", "rastro": true}'
+```
+
+A resposta traz `resposta` (com as citações conferidas), `aviso`, `modo` (`agente` ou `roteiro`), `motivo`
+(`ok`, `limite_passos`, `limite_tempo`...), `fontes` (cada uma com link e `citada`), `contagens` (estruturadas),
+`citacoes` (válidas, removidas, números não conferidos) e, com `rastro: true`, cada passo: chamadas ao modelo
+(tempo, tokens, ferramentas pedidas) e ferramentas (argumentos, nº de resultados, tempo, erro).
+
+**Na AWS:** a rota tem limite próprio no API Gateway (1 tarefa/s, picos de 2) e passa pelo CloudFront sem
+cache. O modelo do agente pode ser outro, por `JURIS_AGENTE_MODELO`; ele precisa aceitar tool calling. No
+Groq, aceitam `qwen/qwen3.8-27b` (o padrão), `openai/gpt-oss-120b` e `openai/gpt-oss-20b`.
+
+### Servidor MCP
+
+As mesmas quatro ferramentas, com as mesmas descrições e schemas, também estão num servidor
+[MCP](https://modelcontextprotocol.io) ([mcp_server/](mcp_server/)), para usar o acervo direto no Claude Code,
+no Claude Desktop ou em outro cliente MCP. Todas vão marcadas como somente leitura (`readOnlyHint`). O servidor
+fala por stdio e manda os logs para o stderr.
+
+```bash
+pip install -r requirements-mcp.txt
+claude mcp add omniai-juris --env PYTHONPATH="$PWD" -- "$PWD/.venv/bin/python" -m mcp_server
+```
+
+No Claude Desktop (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "omniai-juris": {
+      "command": "/caminho/jurisprudencia-juntas/.venv/bin/python",
+      "args": ["-m", "mcp_server"],
+      "env": {"PYTHONPATH": "/caminho/jurisprudencia-juntas"}
+    }
+  }
+}
+```
+
+### Avaliação
+
+[avaliar_agente.py](avaliar_agente.py) roda as 20 tarefas de [avaliacao/tarefas_agente.json](avaliacao/tarefas_agente.json)
+e confere cada resposta contra um gabarito: fontes que precisam ser consultadas e citadas, números que a
+resposta precisa copiar da contagem, termos esperados e proibidos. Cinco tarefas são **pegadinhas**, em que o
+certo é recusar ou avisar, nunca inventar: assunto fora do acervo, artigo de lei que não existe, pedido de
+opinião pessoal, infração sem nenhuma decisão e pedido para alterar uma decisão.
+
+Duas rodadas completas com `qwen/qwen3.8-27b` no Groq (plano gratuito), em dezembro de 2026, e a linha de base
+sem modelo:
+
+| | Rodada 1 | Rodada 2 | Roteiro fixo, sem modelo |
+| --- | --- | --- | --- |
+| Acerto | 18/20 (90%) | 19/20 (95%) | 12/15 (80%)¹ |
+| Pegadinhas (recusou ou avisou) | 4/5 | 5/5 | – |
+| Citações válidas | 66/66 (100%) | 81/81 (100%) | – |
+| Números que não batem com a contagem | 0 | 0 | 0 |
+| Fontes obrigatórias consultadas | 16/16 | 15/16 | 13/16 |
+| Tempo médio (mediana) | 2,8 s (2,5 s) | 3,4 s (2,4 s) | 0,2 s |
+| Passos / chamadas ao modelo, em média | 2,1 / 2,0 | 2,0 / 2,0 | 3,3 / 0 |
+| Tokens por tarefa, em média | 4.299 | 4.503 | 0 |
+
+¹ Sem modelo não há texto: conta só se as fontes certas foram consultadas, e as pegadinhas ficam de fora.
+
+Nenhuma das três falhas foi uma resposta inventada. Na rodada 1, duas tarefas esbarraram no limite do plano
+gratuito (8.000 tokens por minuto; HTTP 429) com a espera maior que o tempo da tarefa: o agente devolveu as
+fontes encontradas, com aviso, e as duas passaram quando repetidas. Na rodada 2, a busca de legislação não achou
+o art. 15 da Lei 8.616 para "estacionar o carro no passeio", porque é lexical ("estacionar" e "carro" não casam
+com "estacionamento" e "veículo"), e o agente respondeu que não tinha encontrado. O roteiro fixo erra quando a
+pergunta nomeia um artigo de lei, porque busca a legislação pela citação dos autos: é aí que o agente, que
+escolhe as próprias consultas, faz diferença. Os relatórios, tarefa por tarefa, estão em [avaliacao/](avaliacao/).
+
+```bash
+python avaliar_agente.py --conferir     # as contagens do gabarito ainda batem com o acervo?
+python avaliar_agente.py --sem-llm      # linha de base: roteiro fixo, sem modelo, sem custo
+JURIS_LLM_API_KEY=SUA_CHAVE python avaliar_agente.py --saida avaliacao/resultado.json
+```
 
 ## Arquitetura
 
@@ -334,6 +485,11 @@ Variáveis de ambiente com prefixo `JURIS_` (padrões para rodar local em [api/c
 | `JURIS_LLM_API_KEY` | vazio | Chave do serviço (uso local) |
 | `JURIS_LLM_API_KEY_SSM` | vazio | Parâmetro SecureString do SSM com a chave (uso no Lambda) |
 | `JURIS_LLM_TIMEOUT` / `JURIS_LLM_MAX_CHARS` | `12` / `6000` | Espera pelo modelo (s) e texto enviado por pergunta |
+| `JURIS_LEGISLACAO` | `site_data/legislacao.jsonl` | Legislação dividida em artigos, usada pelo agente |
+| `JURIS_AGENTE_MODELO` | vazio (o de `JURIS_LLM_MODELO`) | Modelo do agente; precisa aceitar tool calling |
+| `JURIS_AGENTE_MAX_PASSOS` | `6` | Chamadas de ferramenta por tarefa (de 1 a 20) |
+| `JURIS_AGENTE_TEMPO` | `24` | Segundos por tarefa, do pedido à resposta |
+| `JURIS_AGENTE_MAX_CHARS` | `6000` | Caracteres de cada resultado de ferramenta enviados ao modelo |
 
 No front, a URL da API fica em [site_publico/config.js](site_publico/config.js) (`API_BASE`).
 
@@ -349,6 +505,7 @@ Documentação interativa em `/docs` (OpenAPI).
 | `GET /api/voto/{file_id}` | Decisão completa, com texto e autos |
 | `GET /api/file/{file_id}` | Arquivo original (só com `JURIS_ARQUIVOS_DIR`) |
 | `GET /api/perguntar` | Pergunta (`q`) respondida a partir do Entendimento das Juntas: `resposta`, `aviso` e `fontes` |
+| `POST /api/agente` | Tarefa (`tarefa`, `rastro`) resolvida pelo [agente](#agente-de-pesquisa): `resposta`, `fontes`, `contagens`, `citacoes` e o rastro |
 
 ```bash
 curl "http://localhost:8000/api/search?q=obra%20sem%20alvar%C3%A1&modo=phrase&limit=1"
@@ -386,14 +543,17 @@ logs:
 ## Testes e qualidade
 
 ```bash
-pytest --cov          # 97 testes, 99% de cobertura no pacote api/
+pytest --cov          # 245 testes, 99% de cobertura em api/ e mcp_server/
 ruff check . && ruff format --check .
+mypy                  # modo estrito no agente, no servidor MCP e na avaliação
 ```
 
 Os testes montam um índice SQLite com decisões fictícias e cobrem cada rota: busca por expressão e por
-palavras, filtros, paginação, limites, erros 400/404/422/503, health check, arquivos, CORS e logs. A CI
-([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda lint, testes com cobertura e o build da imagem,
-sobe o compose e faz um smoke test.
+palavras, filtros, paginação, limites, erros 400/404/422/503, health check, arquivos, CORS e logs. O agente é
+testado com um modelo falso, que devolve respostas fixas: ferramentas com dados de teste, o loop, limite de
+passos e de tempo, citações e números conferidos, plano B sem chave, nova tentativa após 429, e o servidor MCP
+por stdio, de ponta a ponta. A CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda lint, mypy, testes
+com cobertura e o build da imagem, sobe o compose e faz um smoke test.
 
 ## Privacidade
 
@@ -406,6 +566,10 @@ O acervo é público, mas as pessoas autuadas não precisam ser:
 - a API lê só o índice gerado do acervo mascarado, e `/api/file` fica desligado por padrão;
 - em `/api/perguntar`, a pergunta vai ao serviço de IA (a página avisa para não digitar dados pessoais), e o
   log da API não guarda o texto dela;
+- no agente (LGPD: necessidade e minimização), o log de cada passo guarda os argumentos estruturados (ferramenta,
+  instância, ano, norma, artigo), que não identificam ninguém; o texto livre (a tarefa, a `consulta` e a
+  `infracao`) vai só como número de caracteres. O rastro completo, com os argumentos, aparece só na resposta a
+  quem o pediu, e não é guardado. Como em `/api/perguntar`, a tarefa vai ao serviço de IA;
 - [scripts/verificar_acervo_publico.py](scripts/verificar_acervo_publico.py) confere o que foi publicado.
 
 Limites conhecidos: nomes de terceiros (requerentes, procuradores, fiscais) e números de CPF/CNPJ citados no
@@ -417,13 +581,17 @@ texto não são mascarados, e o botão "Abrir documento" leva ao arquivo origina
    [docs/aws.md](docs/aws.md). Próximo passo de infraestrutura: índice em imagem de contêiner ou EFS quando
    passar do limite do pacote do Lambda.
 2. **Respostas com IA: começou pelo Entendimento das Juntas** ([Pergunte ao Entendimento](#pergunte-ao-entendimento)).
-   Próximo: estender às decisões recuperadas pela busca, sempre com a citação de cada uma.
+   Depois, o [agente de pesquisa](#agente-de-pesquisa), que combina decisões, contagens, Entendimento e
+   legislação, com cada citação conferida. Próximo: o agente na interface do site.
 3. Mascarar também CPF/CNPJ e nomes de terceiros no acervo publicado.
 
 ## Estrutura
 
 ```text
 api/                  API FastAPI (rotas, serviço de busca, schemas, config, gerador do índice, entrada do Lambda)
+api/agente/           agente: as quatro ferramentas e o loop com limites e guardrails
+mcp_server/           as mesmas ferramentas num servidor MCP (stdio)
+avaliar_agente.py     avaliação do agente; gabarito e resultados em avaliacao/
 infra/aws/            infraestrutura como código (CloudFormation/SAM) e build do pacote do Lambda
 tests/                testes da API (pytest)
 site_publico/         site: busca, detalhe, páginas Sobre e IA, pareceres e legislação

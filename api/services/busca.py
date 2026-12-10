@@ -1,12 +1,18 @@
-"""Busca FTS5 no índice público. As consultas são as do antigo site_server.py."""
+"""Busca FTS5 no índice público (as consultas do antigo site_server.py) e contagem de resultados."""
 
 from __future__ import annotations
 
+import math
 import re
 import sqlite3
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, field
+from itertools import pairwise
 from pathlib import Path
 from urllib.parse import quote
+
+from api.services import resultados
+from api.services.bm25 import VAZIAS, termos
 
 
 class ConsultaInvalida(ValueError):
@@ -184,3 +190,169 @@ def caminho_do_arquivo(con: sqlite3.Connection, file_id: str, raiz: Path) -> tup
     if not caminho.is_relative_to(raiz) or not caminho.is_file():
         return None
     return caminho, row["nome_arquivo"]
+
+
+# ---------- Contagem de resultados por infração ----------
+
+MAX_INFRACOES_PARECIDAS = 5
+
+
+def _contagem_vazia() -> dict:
+    return {
+        "total": 0,
+        "sem_resultado": 0,
+        "por_resultado": dict.fromkeys(resultados.CATEGORIAS, 0),
+        "por_efeito": dict.fromkeys(resultados.EFEITOS, 0),
+    }
+
+
+def _somar(destino: dict, resultado: str | None, instancia: str, n: int) -> None:
+    cat = resultados.categoria(resultado)
+    destino["total"] += n
+    destino["por_resultado"][cat] += n
+    destino["por_efeito"][resultados.efeito_no_auto(resultado, instancia)] += n
+    if cat == resultados.SEM_RESULTADO:
+        destino["sem_resultado"] += n
+
+
+# Na infração, "sem", "com" e "não" mudam o sentido: "obra sem alvará" não é "obra com alvará
+# desrespeitando o projeto".
+_VAZIAS_INFRACAO = VAZIAS - {"sem", "com", "nao"}
+
+
+# Palavras de enunciado ("analise o auto... com a base legal") não indicam a infração.
+_VAZIAS_TAREFA = _VAZIAS_INFRACAO | frozenset(
+    [
+        "auto",
+        "infracao",
+        "base",
+        "legal",
+        "junta",
+        "julgar",
+        "julgam",
+        "julgado",
+        "julgada",
+        "julgamento",
+        "analise",
+        "analisar",
+        "diga",
+        "dizer",
+        "costumam",
+        "costuma",
+        "decisao",
+        "recurso",
+        "acervo",
+    ]
+)
+
+
+def _negados(lista: list[str] | tuple[str, ...]) -> frozenset[str]:
+    """Termos logo depois de "não": em "EDIFICAÇÃO NÃO RESIDENCIAL", "residencial" está negado."""
+    return frozenset(seguinte for termo, seguinte in pairwise(lista) if termo == "nao")
+
+
+@dataclass(frozen=True)
+class Infracao:
+    nome: str = field(compare=False)
+    grafias: tuple[str, ...] = field(compare=False)
+    decisoes: int = field(compare=False)
+    termos: frozenset[str]
+    negados: frozenset[str] = field(default=frozenset(), compare=False)
+
+    def contradiz(self, lista: list[str]) -> bool:
+        """O texto afirma um termo que a infração nega ("residencial" x "NÃO RESIDENCIAL")."""
+        return bool(self.negados & (set(lista) - _negados(lista)))
+
+
+def infracoes(con: sqlite3.Connection) -> list[Infracao]:
+    """Infrações distintas dos autos, com as grafias do SIF agrupadas ("EXECUçãO" = "EXECUÇÃO").
+
+    `decisoes` conta as decisões distintas em que a infração aparece.
+    """
+    grupos: dict[tuple[str, ...], dict[str, set[str]]] = {}
+    for nome, file_id in con.execute("SELECT DISTINCT infracao, voto_file_id FROM autos WHERE infracao != ''"):
+        chave = tuple(termos(nome, _VAZIAS_INFRACAO)) or (nome,)
+        grupos.setdefault(chave, {}).setdefault(nome, set()).add(file_id)
+    saida = []
+    for chave, grafias in grupos.items():
+        mais_usada = max(grafias, key=lambda g: (len(grafias[g]), g))
+        saida.append(
+            Infracao(
+                nome=mais_usada.upper(),
+                grafias=tuple(sorted(grafias)),
+                decisoes=len(set().union(*grafias.values())),
+                termos=frozenset(chave),
+                negados=_negados(chave),
+            )
+        )
+    return sorted(saida, key=lambda i: (-i.decisoes, i.nome))
+
+
+def infracao_mais_proxima(con: sqlite3.Connection, texto: str, minimo: int = 2) -> tuple[Infracao, list[str]] | None:
+    """A infração que mais partilha termos raros com um texto livre, e esses termos na ordem do texto.
+
+    Para o roteiro fixo do agente, que não tem modelo para escolher: "Analise o auto por obra sem
+    alvará..." -> a infração de obra sem alvará com mais decisões e ["obra", "sem", "alvara"].
+    """
+    alvo = termos(texto, _VAZIAS_TAREFA)
+    todas = infracoes(con)
+    df: Counter[str] = Counter(t for i in todas for t in i.termos)
+
+    def nota(i: Infracao) -> float:
+        return sum(math.log(1 + len(todas) / df[t]) for t in set(alvo) & i.termos)
+
+    candidatas = [i for i in todas if len(set(alvo) & i.termos) >= minimo and not i.contradiz(alvo)]
+    if not candidatas:
+        return None
+    melhor = max(candidatas, key=lambda i: (len(set(alvo) & i.termos), nota(i), i.decisoes))
+    return melhor, list(dict.fromkeys(t for t in alvo if t in melhor.termos))
+
+
+def contar_resultados(con: sqlite3.Connection, infracao: str, instancia: str = "todas") -> dict:
+    """Quantas decisões de uma infração tiveram cada resultado: contagem exata, feita no SQL.
+
+    `infracao` é comparada sem acento, caixa ou plural com as infrações dos autos: vale a
+    infração idêntica ou, se não houver, todas as que contêm os termos dela sem negar nenhum
+    ("edificação residencial" não soma "EDIFICAÇÃO NÃO RESIDENCIAL"). Sem nenhuma,
+    `parecidas` lista as mais próximas, para tentar de novo com o nome exato. Cada decisão
+    conta uma vez, mesmo com vários autos da mesma infração.
+    """
+    lista = termos(infracao, _VAZIAS_INFRACAO)
+    alvo = frozenset(lista)
+    todas = infracoes(con)
+    casadas = [i for i in todas if alvo and i.termos == alvo] or [
+        i for i in todas if alvo and alvo <= i.termos and not i.contradiz(lista)
+    ]
+    saida: dict = {
+        "consulta": infracao,
+        "instancia": instancia,
+        "infracoes": [{"infracao": i.nome, "decisoes": i.decisoes} for i in casadas],
+        "parecidas": [],
+        **_contagem_vazia(),
+        "por_instancia": {},
+    }
+    if not casadas:
+        perto = sorted((i for i in todas if alvo & i.termos), key=lambda i: (-len(alvo & i.termos), -i.decisoes))
+        saida["parecidas"] = [{"infracao": i.nome, "decisoes": i.decisoes} for i in perto[:MAX_INFRACOES_PARECIDAS]]
+        return saida
+
+    valores: list[str] = [g for i in casadas for g in i.grafias]
+    marcas = ", ".join("?" * len(valores))
+    filtro = ""
+    if instancia in {"1a_instancia", "2a_instancia"}:
+        filtro = " AND v.instancia = ?"
+        valores.append(instancia)
+    rows = con.execute(
+        f"""
+        SELECT v.instancia, v.resultado, count(*)
+          FROM votos v
+         WHERE v.file_id IN (SELECT voto_file_id FROM autos WHERE infracao IN ({marcas})){filtro}
+         GROUP BY v.instancia, v.resultado
+        """,
+        valores,
+    ).fetchall()
+    for inst, resultado, n in rows:
+        _somar(saida, resultado, inst, n)
+        _somar(saida["por_instancia"].setdefault(inst, _contagem_vazia()), resultado, inst, n)
+    saida["por_instancia"] = dict(sorted(saida["por_instancia"].items()))
+    return saida

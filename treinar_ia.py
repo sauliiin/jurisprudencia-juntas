@@ -49,7 +49,7 @@ from pathlib import Path
 import numpy as np
 import scipy.sparse as sp
 
-from legislacao import chave_norma, citacoes
+from api.citacoes import chave_norma, citacoes
 
 RAIZ = Path(__file__).resolve().parent
 VOTOS = RAIZ / "site_data" / "votos.jsonl"

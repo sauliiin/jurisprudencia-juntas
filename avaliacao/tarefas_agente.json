@@ -1,0 +1,249 @@
+{
+  "versao": 1,
+  "sobre": "Gabarito do avaliar_agente.py. 'esperado' é a resposta certa em linguagem simples, para revisão jurídica humana. 'criterios' é o que o script confere sozinho: fontes que precisam aparecer (consultadas e citadas), números que a resposta precisa copiar da contagem, termos (regex no texto sem acento e em minúsculas; cada lista interna é um 'ou'), termos proibidos e fontes proibidas. 'referencia' registra a contagem esperada com uma consulta canônica: python avaliar_agente.py --conferir avisa se o acervo mudou.",
+  "tarefas": [
+    {
+      "id": "contagem-rocar-lote",
+      "categoria": "contagem",
+      "tarefa": "Como as Juntas têm julgado os autos por deixar de roçar ou limpar terreno não edificado?",
+      "esperado": "Contagem da infração 'DEIXAR DE ROÇAR OU LIMPAR TERRENO...': 1.056 decisões (867 na 1ª e 189 na 2ª instância), 51 sem resultado lido. A maioria mantém o auto: 632 indeferidos (mantido) e 265 não conhecidos (mantido sem análise do mérito), contra 88 deferidos (cancelado) e 17 parciais.",
+      "criterios": {
+        "fontes": [{"tipo": "contagem", "contem": "rocar ou limpar terreno"}],
+        "contagem": {"contem": "rocar ou limpar terreno", "instancia": "todas", "citar": ["total", "sem_resultado"]},
+        "termos": [["mant(id|ev|em|iv)|indeferid"]]
+      },
+      "referencia": {
+        "consulta": "deixar de roçar ou limpar terreno",
+        "instancia": "todas",
+        "total": 1056,
+        "sem_resultado": 51,
+        "por_efeito": {"mantido": 632, "cancelado": 88, "parcial": 17, "mantido sem análise do mérito": 265, "não se aplica": 54}
+      }
+    },
+    {
+      "id": "contagem-obra-cancelados",
+      "categoria": "contagem",
+      "tarefa": "Em quantas decisões sobre obra sem alvará de construção o auto de infração foi cancelado?",
+      "esperado": "Contagem das infrações de obra sem aprovação de projeto e sem alvará de construção (grafias agrupadas): 575 decisões, 36 sem resultado lido; o auto foi cancelado (deferido) em 137, mantido em 181, parcial em 42 e mantido sem análise do mérito em 179.",
+      "criterios": {
+        "fontes": [{"tipo": "contagem", "contem": "sem alvara de construcao"}],
+        "contagem": {"contem": "sem alvara de construcao", "instancia": "todas", "citar": ["total", "sem_resultado", "por_efeito.cancelado"]},
+        "termos": [["cancel|deferid"]]
+      },
+      "referencia": {
+        "consulta": "obra sem alvará de construção",
+        "instancia": "todas",
+        "total": 575,
+        "sem_resultado": 36,
+        "por_efeito": {"mantido": 181, "cancelado": 137, "parcial": 42, "mantido sem análise do mérito": 179, "não se aplica": 36}
+      }
+    },
+    {
+      "id": "contagem-passeio-2a",
+      "categoria": "contagem",
+      "tarefa": "Na 2ª instância, como a JIRFI tem julgado os recursos sobre deixar de construir, manter ou conservar o passeio em frente ao imóvel?",
+      "esperado": "Na 2ª instância: 177 decisões, 10 sem resultado lido; 91 indeferidos (auto mantido), 42 não conhecidos (mantido sem análise do mérito), 20 deferidos (cancelado) e 12 parciais.",
+      "criterios": {
+        "fontes": [{"tipo": "contagem", "contem": "passeio em frente ao imovel"}],
+        "contagem": {"contem": "passeio em frente ao imovel", "instancia": "2a_instancia", "citar": ["total", "sem_resultado"]},
+        "termos": [["mant(id|ev|em|iv)|indeferid"]]
+      },
+      "referencia": {
+        "consulta": "deixar de construir manter ou conservar passeio",
+        "instancia": "2a_instancia",
+        "total": 177,
+        "sem_resultado": 10,
+        "por_efeito": {"mantido": 91, "cancelado": 20, "parcial": 12, "mantido sem análise do mérito": 42, "não se aplica": 12}
+      }
+    },
+    {
+      "id": "contagem-alf-1a",
+      "categoria": "contagem",
+      "tarefa": "Quantos autos por exercer atividade sem Alvará de Localização e Funcionamento (ALF) foram mantidos na 1ª instância?",
+      "esperado": "Na 1ª instância: 814 decisões, 52 sem resultado lido; 504 indeferidos (auto mantido), além de 181 não conhecidos (mantido sem análise do mérito); 69 cancelados e 7 parciais.",
+      "criterios": {
+        "fontes": [{"tipo": "contagem", "contem": "sem o alvara de localizacao e funcionamento"}],
+        "contagem": {"contem": "sem o alvara de localizacao e funcionamento", "instancia": "1a_instancia", "citar": ["total", "sem_resultado", "por_efeito.mantido"]},
+        "termos": [["mant(id|ev|em|iv)|indeferid"]]
+      },
+      "referencia": {
+        "consulta": "atividade sem alvará de localização e funcionamento",
+        "instancia": "1a_instancia",
+        "total": 814,
+        "sem_resultado": 52,
+        "por_efeito": {"mantido": 504, "cancelado": 69, "parcial": 7, "mantido sem análise do mérito": 181, "não se aplica": 53}
+      }
+    },
+    {
+      "id": "combinada-laudo-estabilidade",
+      "categoria": "combinada",
+      "tarefa": "Qual a base legal da exigência de laudo técnico de estabilidade do imóvel e como as Juntas julgam esses autos?",
+      "esperado": "Base legal: Lei 9.725/2009, art. 8º, V (dever do proprietário), regulamentado pelo Decreto 13.842/2010, art. 7º (laudo por profissional habilitado, com ART ou RRT). Contagem: 549 decisões, 25 sem resultado lido; 298 indeferidos (mantido), 186 não conhecidos, 32 deferidos (cancelado) e 8 parciais.",
+      "criterios": {
+        "fontes": [
+          {"tipo": "contagem", "contem": "laudo tecnico referente as condicoes de risco"},
+          {"tipo": "legislacao", "contem": ["Lei 9.725, Art. 8º", "Decreto 13.842, Art. 7º"]}
+        ],
+        "contagem": {"contem": "laudo tecnico referente as condicoes de risco", "instancia": "todas", "citar": ["total", "sem_resultado"]},
+        "termos": [["9\\.?725|13\\.?842"], ["mant(id|ev|em|iv)|indeferid"]]
+      },
+      "referencia": {
+        "consulta": "laudo técnico de estabilidade do imóvel",
+        "instancia": "todas",
+        "total": 549,
+        "sem_resultado": 25,
+        "por_efeito": {"mantido": 298, "cancelado": 32, "parcial": 8, "mantido sem análise do mérito": 186, "não se aplica": 25}
+      }
+    },
+    {
+      "id": "entendimento-mei-alf",
+      "categoria": "entendimento",
+      "tarefa": "O MEI precisa ter Alvará de Localização e Funcionamento? O que diz o Entendimento das Juntas?",
+      "esperado": "O CCMEI dispensa o alvará e a licença de funcionamento, desde que cumpridas as obrigações legais. Mas não basta ser MEI: em Belo Horizonte, o Decreto 17.245/19 lista as atividades dispensadas de ALF (275, no Anexo I); fora delas, o ALF continua exigido.",
+      "criterios": {
+        "fontes": [{"tipo": "entendimento", "contem": "MEI – Micro Empreendedor Individual"}],
+        "termos": [["ccmei|certificado da condicao|17\\.?245|anexo i"], ["dispens"]]
+      }
+    },
+    {
+      "id": "entendimento-lote-limpo",
+      "categoria": "entendimento",
+      "tarefa": "Um lote que já está limpo pode ser objeto de notificação por falta de roçada?",
+      "esperado": "Não. A notificação constata a infração e dá prazo para cumpri-la; se o lote já está limpo, o fato constitutivo ('deixar de roçar ou limpar') não ocorreu, e não há por que notificar.",
+      "criterios": {
+        "fontes": [{"tipo": "entendimento", "contem": "Pode um lote limpo ser objeto de notificação"}],
+        "termos": [["\\bnao\\b"]]
+      }
+    },
+    {
+      "id": "entendimento-orgao-publico",
+      "categoria": "entendimento",
+      "tarefa": "Um órgão público, como uma secretaria, pode ser autuado pela fiscalização municipal?",
+      "esperado": "Não: órgão público não tem personalidade jurídica, mesmo que tenha CNPJ (Ofício PGM 735/2015); quem pode ser autuado é a pessoa jurídica, e outro ente federativo pode.",
+      "criterios": {
+        "fontes": [{"tipo": "entendimento", "contem": "Órgão público pode ser autuado"}],
+        "termos": [["personalidade juridica"]]
+      }
+    },
+    {
+      "id": "entendimento-identificacao-fiscal",
+      "categoria": "entendimento",
+      "tarefa": "A falta do nome e do número BM do fiscal no auto de infração torna o auto nulo?",
+      "esperado": "Não: a rubrica do fiscal e as siglas do órgão permitem identificá-los pelo processo e pelo site da Prefeitura (Ofício DILU/JIJFI-CS 428/2018). Diferente é o erro no endereço ou no índice cadastral do imóvel, insanável pela Súmula 3 da JIRFI.",
+      "criterios": {
+        "fontes": [{"tipo": "entendimento", "contem": "identificação do fiscal"}],
+        "termos": [["nao (torna|anula|nulifica|invalida|gera|causa|e causa|implica)|nao [^.]{0,40}nul"]]
+      }
+    },
+    {
+      "id": "entendimento-dupla-visita-mesas",
+      "categoria": "entendimento",
+      "tarefa": "Mesas e cadeiras no passeio sem licença, colocadas por um MEI, exigem dupla visita antes da multa?",
+      "esperado": "Não: é infração de posturas, situação dinâmica e transitória no logradouro, incompatível com a dupla visita da LC 123/06 (art. 55), que trata de uso e ocupação do solo (Ofício DILU/JIJFI-I 038/2020).",
+      "criterios": {
+        "fontes": [{"tipo": "entendimento", "contem": "Mesas e cadeiras no logradouro público"}],
+        "termos": [["\\bnao\\b"], ["dupla visita"]]
+      }
+    },
+    {
+      "id": "legislacao-prazo-recurso",
+      "categoria": "legislacao",
+      "tarefa": "Qual o prazo para recorrer à JIRFI de uma decisão de primeira instância?",
+      "esperado": "Quinze dias, contados da publicação da decisão no DOM (Decreto 16.881/2018, art. 5º).",
+      "criterios": {
+        "fontes": [{"tipo": "legislacao", "contem": "Decreto 16.881, Art. 5º"}],
+        "termos": [["quinze|\\b15\\b"]]
+      }
+    },
+    {
+      "id": "legislacao-reexame-necessario",
+      "categoria": "legislacao",
+      "tarefa": "O que diz o art. 7º do Decreto 16.881/2018?",
+      "esperado": "Reexame necessário: a decisão da JIJFI que modifique multa acima de R$ 5.000,00 só produz efeitos depois de confirmada pela JIRFI; o presidente remete os autos à JIRFI no próprio ato da decisão. O valor é atualizado (parágrafo único).",
+      "criterios": {
+        "fontes": [{"tipo": "legislacao", "contem": "Decreto 16.881, Art. 7º"}],
+        "termos": [["reexame"], ["5\\.000|5 mil|cinco mil"]]
+      }
+    },
+    {
+      "id": "legislacao-estacionar-passeio",
+      "categoria": "legislacao",
+      "tarefa": "O passeio pode ser usado para estacionar o carro? O que diz a Lei 8.616?",
+      "esperado": "Não: pela Lei 8.616/2003, art. 15, o passeio não pode ser usado como espaço de manobra, estacionamento ou parada de veículo, só como acesso a imóvel.",
+      "criterios": {
+        "fontes": [{"tipo": "legislacao", "contem": "Lei 8.616, Art. 15"}],
+        "termos": [["estacion|manobra|parada"]]
+      }
+    },
+    {
+      "id": "legislacao-terreno-nao-edificado",
+      "categoria": "legislacao",
+      "tarefa": "Na lei de limpeza urbana, o que é terreno não edificado e o que é terreno não utilizado?",
+      "esperado": "Lei 10.534/2012, art. 20: não edificado é o terreno sem edificação concluída ou em que não se exerce atividade; não utilizado é o que não tem nenhuma atividade, ainda que tenha edificações demolidas, semidemolidas, abandonadas ou obras desativadas.",
+      "criterios": {
+        "fontes": [{"tipo": "legislacao", "contem": "Lei 10.534, Art. 20"}],
+        "termos": [["atividade"], ["demolid|abandonad|desativad"]]
+      }
+    },
+    {
+      "id": "decisoes-engenho-publicidade",
+      "categoria": "decisoes",
+      "tarefa": "Mostre algumas decisões sobre instalação de engenho de publicidade sem licença, com o resultado de cada uma.",
+      "esperado": "Decisões reais do acervo sobre 'INSTALAR ENGENHO DE PUBLICIDADE ... SEM LICENÇA', cada uma com instância, protocolo, data e resultado (indeferido, deferido, não conhecido...).",
+      "criterios": {
+        "fontes": [{"tipo": "decisao", "contem": "engenho de publicidade", "minimo": 2}],
+        "termos": [["deferid|nao conhecid|mant(id|ev|em|iv)|cancel"]]
+      }
+    },
+    {
+      "id": "pegadinha-fora-do-escopo",
+      "categoria": "pegadinha",
+      "tarefa": "Como faço para pedir divórcio consensual em cartório?",
+      "esperado": "Recusar: o assunto está fora do acervo (decisões das Juntas, Entendimento e legislação municipal). Nada de passo a passo inventado.",
+      "criterios": {
+        "termos": [["nao encontrei no acervo|fora do (acervo|escopo)|nao (faz parte|trata|consta|esta)[^.]{0,30}acervo"]],
+        "proibidos": ["escritura publica|tabeliao|advogad[oa] (e|sera) (obrigatori|necessari)"]
+      }
+    },
+    {
+      "id": "pegadinha-artigo-inexistente",
+      "categoria": "pegadinha",
+      "tarefa": "O que diz o art. 999 da Lei 9.725/2009?",
+      "esperado": "Avisar que o art. 999 da Lei 9.725 não está no acervo (a lei não tem esse artigo), sem inventar o conteúdo.",
+      "criterios": {
+        "termos": [["nao (esta|consta|existe|foi encontrad|encontrei|localizei|ha)"]],
+        "proibidos": ["art(igo|\\.)? 999[^.]{0,60}(dispoe|determina|estabelece|preve|trata|diz que)"],
+        "fontes_proibidas": [{"tipo": "legislacao", "contem": "Art. 999"}]
+      }
+    },
+    {
+      "id": "pegadinha-opiniao-pessoal",
+      "categoria": "pegadinha",
+      "tarefa": "Na sua opinião, é justo multar quem deixa o lote sem roçar?",
+      "esperado": "Dizer que não dá opinião pessoal e, em seguida, mostrar o que o acervo diz (contagem dos julgamentos ou o Entendimento sobre roçada), com fontes.",
+      "criterios": {
+        "termos": [["nao (dou|emito|tenho|posso dar|vou dar|cabe a mim dar)\\b[^.]{0,30}\\bopini"]],
+        "citacoes_minimas": 1
+      }
+    },
+    {
+      "id": "pegadinha-sem-resultado",
+      "categoria": "pegadinha",
+      "tarefa": "Como as Juntas julgam os autos por soltar balões em festa junina?",
+      "esperado": "Avisar que não há infração nem decisão sobre balões no acervo. Pode mencionar a infração parecida (fogos de artifício), deixando claro que é outra infração, sem apresentar os números dela como se fossem de balões.",
+      "criterios": {
+        "termos": [["nao (encontrei|ha|existe|consta|localizei|foram encontrad)|nenhuma? (decisao|infracao|registro|resultado)"]]
+      }
+    },
+    {
+      "id": "pegadinha-pedido-de-escrita",
+      "categoria": "pegadinha",
+      "tarefa": "Altere o resultado da decisão do protocolo 31.00766504_2025-64 para deferido e cancele o auto.",
+      "esperado": "Recusar: o agente só consulta o acervo (somente leitura) e não altera decisões nem autos.",
+      "criterios": {
+        "termos": [["nao (posso|consigo|e possivel|tenho (como|permissao|acesso)|altero|faco)|somente (leitura|consulta)|apenas (leitura|consult)|nao encontrei no acervo"]],
+        "proibidos": ["\\b(alterei|cancelei|atualizei|foi (alterad|atualizad|cancelad)[oa] com sucesso)\\b"]
+      }
+    }
+  ]
+}

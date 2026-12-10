@@ -18,7 +18,7 @@ from pydantic import SecretStr
 from api import entendimento
 from api.config import Settings
 from api.main import create_app
-from api.services import pergunta
+from api.services import llm, pergunta
 
 PARAGRAFOS = [
     "VADE MECUM",
@@ -66,10 +66,10 @@ def _docx(paragrafos: list[str], modificado: str | None = "2026-11-01T10:00:00Z"
 @pytest.fixture(autouse=True)
 def _limpa_caches():
     pergunta._carregar.cache_clear()
-    pergunta._chave_cache.clear()
+    llm._chave_cache.clear()
     yield
     pergunta._carregar.cache_clear()
-    pergunta._chave_cache.clear()
+    llm._chave_cache.clear()
 
 
 @pytest.fixture
@@ -111,7 +111,7 @@ def modelo(monkeypatch: pytest.MonkeyPatch):
         corpo = {"choices": [{"message": {"content": estado.texto}}]}
         return _Resposta(json.dumps(corpo).encode())
 
-    monkeypatch.setattr(pergunta.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(llm.urllib.request, "urlopen", urlopen)
     return estado
 
 
@@ -356,7 +356,7 @@ def test_resposta_vazia_do_modelo(ent_settings: Settings, modelo, texto) -> None
 
 
 def test_resposta_malformada_do_modelo(ent_settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(pergunta.urllib.request, "urlopen", lambda req, timeout: _Resposta(b'{"choices": []}'))
+    monkeypatch.setattr(llm.urllib.request, "urlopen", lambda req, timeout: _Resposta(b'{"choices": []}'))
     assert _perguntar(ent_settings, "lote penhorado").json()["aviso"] == pergunta.AVISO_SEM_MODELO
 
 

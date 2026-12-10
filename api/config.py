@@ -47,6 +47,10 @@ class Settings(BaseSettings):
             "Vazio: dados_dir/entendimento.json."
         ),
     )
+    legislacao: Path | None = Field(
+        default=None,
+        description="Legislação dividida em artigos (o JSONL do site). Vazio: dados_dir/legislacao.jsonl.",
+    )
     llm_url: str = Field(
         default="https://api.groq.com/openai/v1/chat/completions",
         description="Endpoint de chat no formato da OpenAI (Groq, Gemini, OpenRouter, Cloudflare...).",
@@ -59,6 +63,19 @@ class Settings(BaseSettings):
     llm_timeout: float = Field(default=12.0, gt=0, description="Segundos de espera pelo modelo.")
     llm_max_chars: int = Field(
         default=6000, ge=500, description="Máximo de caracteres do Entendimento enviados por pergunta."
+    )
+
+    # Agente (/api/agente): o modelo decide quais ferramentas de leitura usar, em vários passos.
+    agente_modelo: str | None = Field(
+        default=None,
+        description="Modelo do agente; precisa aceitar tool calling (`tools`). Vazio: o de llm_modelo.",
+    )
+    agente_max_passos: int = Field(default=6, ge=1, le=20, description="Máximo de chamadas de ferramenta por tarefa.")
+    agente_tempo: float = Field(
+        default=24.0, gt=0, description="Segundos para uma tarefa inteira (o Lambda corta em 29, o API Gateway em 30)."
+    )
+    agente_max_chars: int = Field(
+        default=6000, ge=500, description="Máximo de caracteres de cada resultado de ferramenta enviado ao modelo."
     )
 
     @field_validator("cors_origins", mode="before")

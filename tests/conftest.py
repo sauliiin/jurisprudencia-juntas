@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -88,6 +89,103 @@ VOTOS = [
 ]
 
 
+def _norma(categoria: str, arquivo: str, unidades: list[tuple]) -> dict:
+    """Uma norma do legislacao.jsonl: (tipo, numero, rotulo, texto, revogado, trecho riscado ou "")."""
+    texto, dispositivos, riscado, vistos = "", [], [], {}
+    for tipo, numero, rotulo, corpo, revogado, risco in unidades:
+        inicio = len(texto)
+        texto += corpo + "\n\n"
+        if risco:
+            riscado.append([len(texto), len(texto) + len(risco)])
+            texto += risco + "\n\n"
+        base = f"{'art' if tipo == 'artigo' else tipo}-{numero}" + ("-revogado" if revogado else "")
+        vistos[base] = vistos.get(base, 0) + 1
+        dispositivos.append(
+            {
+                "tipo": tipo,
+                "numero": numero,
+                "rotulo": rotulo,
+                "inicio": inicio,
+                "fim": len(texto),
+                "revogado": revogado,
+                "id": base if vistos[base] == 1 else f"{base}-{vistos[base]}",
+                "contexto": "CAPÍTULO I – DISPOSIÇÕES GERAIS" if tipo != "preambulo" else "",
+            }
+        )
+    return {
+        "file_id": f"leg-{arquivo}",
+        "nome_arquivo": arquivo,
+        "categoria": categoria,
+        "texto": texto,
+        "riscado": riscado,
+        "dispositivos": dispositivos,
+        "drive_view_url": f"https://drive.google.com/file/d/leg-{arquivo}/view",
+    }
+
+
+LEGISLACAO = [
+    _norma(
+        "Lei 9.725",
+        "lei9725-atual.doc",
+        [
+            ("preambulo", "", "Ementa e preâmbulo", "LEI Nº 9.725, DE 2009. Código de Edificações.", False, ""),
+            (
+                "artigo",
+                "18",
+                "Art. 18",
+                "Art. 18 - Nenhuma obra poderá ser iniciada sem a emissão do Alvará de Construção.",
+                False,
+                "Redação antiga: a obra podia começar com o protocolo do pedido.",
+            ),
+            ("artigo", "20", "Art. 20", "Art. 20 - Revogado pela Lei nº 11.181.", True, ""),
+            ("artigo", "31", "Art. 31", "Art. 31 - Multa antiga para obra sem alvará.", True, ""),
+            ("artigo", "31", "Art. 31", "Art. 31 - Obra sem alvará sujeita o infrator a multa.", False, ""),
+        ],
+    ),
+    _norma(
+        "Decreto 13.842",
+        "dec13842-atual.doc",
+        [("artigo", "84", "Art. 84", "Art. 84 - A baixa de construção depende de vistoria da obra.", False, "")],
+    ),
+    _norma(
+        "Lei 8.616",
+        "lei8616-atual.doc",
+        [
+            (
+                "artigo",
+                "12",
+                "Art. 12",
+                "Art. 12 - O passeio deve ser construído e conservado pelo proprietário do imóvel.",
+                False,
+                "",
+            ),
+            ("item", "96", "Anexo I, item 96", "96 | Utilizar mesas e cadeiras sem licença | multa", False, ""),
+        ],
+    ),
+]
+
+
+ENTENDIMENTO = {
+    "arquivo": "ENTENDIMENTO JUNTAS 2026.docx",
+    "link": "https://drive.google.com/file/d/ent/view",
+    "modificado_em": "2026-11-01T10:00:00Z",
+    "topicos": [
+        {
+            "titulo": "CAPÍTULO IV – OBRAS › 2 - Alvará de construção. › 2.2 - Auto emitido durante o bate-estaca",
+            "texto": "A fase de fundação já é obra: correta a autuação por obra sem alvará de construção.",
+        },
+        {
+            "titulo": "CAPÍTULO VI – TEMAS DE DIREITO › 1 - Dupla visita.",
+            "texto": "A dupla visita exige notificação antes do auto de infração.",
+        },
+        {
+            "titulo": "CAPÍTULO III – LIMPEZA URBANA › 1.4 - Autuação para roçar lote penhorado",
+            "texto": "A penhora não retira do proprietário o dever de roçar o lote.",
+        },
+    ],
+}
+
+
 @pytest.fixture(scope="session")
 def pasta_dados(tmp_path_factory: pytest.TempPathFactory) -> Path:
     raiz = tmp_path_factory.mktemp("acervo")
@@ -110,6 +208,10 @@ def pasta_dados(tmp_path_factory: pytest.TempPathFactory) -> Path:
     dados = raiz / "dados"
     dados.mkdir()
     (dados / "votos.jsonl").write_text("{}\n", encoding="utf-8")
+    (dados / "entendimento.json").write_text(json.dumps(ENTENDIMENTO, ensure_ascii=False), encoding="utf-8")
+    (dados / "legislacao.jsonl").write_text(
+        "".join(json.dumps(norma, ensure_ascii=False) + "\n" for norma in LEGISLACAO), encoding="utf-8"
+    )
     return raiz
 
 

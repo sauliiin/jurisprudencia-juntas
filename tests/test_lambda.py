@@ -54,3 +54,19 @@ def test_busca_no_lambda(handler) -> None:
 def test_lambda_nao_serve_o_site(handler) -> None:
     # No Lambda o site vem do S3 pelo CloudFront; a API não monta /site_publico.
     assert handler(_evento("/site_publico/"), None)["statusCode"] == 404
+
+
+def test_agente_no_lambda(handler, pasta_dados: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # POST com corpo JSON, como o API Gateway entrega; sem chave, o agente usa o roteiro fixo.
+    monkeypatch.setenv("JURIS_DADOS_DIR", str(pasta_dados / "dados"))
+    monkeypatch.delenv("JURIS_LLM_API_KEY", raising=False)
+    get_settings.cache_clear()
+    evento = _evento("/api/agente")
+    evento["requestContext"]["http"]["method"] = "POST"
+    evento["headers"]["content-type"] = "application/json"
+    evento["body"] = json.dumps({"tarefa": "Como as Juntas julgam obra sem alvará?"})
+    resposta = handler(evento, None)
+    assert resposta["statusCode"] == 200
+    dados = json.loads(resposta["body"])
+    assert dados["modo"] == "roteiro"
+    assert dados["contagens"][0]["total"] == 3
