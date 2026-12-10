@@ -1,4 +1,4 @@
-"""Servidor MCP: as mesmas ferramentas do agente, somente leitura, pelo SDK e por stdio (como o Claude Code)."""
+"""Servidor MCP: as mesmas ferramentas do agente, somente leitura, pelo SDK e por stdio (como um cliente MCP)."""
 
 from __future__ import annotations
 
@@ -89,7 +89,7 @@ def test_logs_vao_para_o_stderr(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_servidor_por_stdio(pasta_dados: Path) -> None:
-    """Sobe `python -m mcp_server` e conversa pelo protocolo, como o Claude Code ou o Claude Desktop."""
+    """Sobe `python -m mcp_server` e conversa pelo protocolo, como faria um cliente MCP."""
     parametros = StdioServerParameters(
         command=sys.executable,
         args=["-m", "mcp_server"],

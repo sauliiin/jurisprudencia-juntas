@@ -2,7 +2,7 @@
 
 São as mesmas funções de api/agente/ferramentas.py, com a mesma assinatura (dela sai o schema),
 a mesma validação e o mesmo log. Aqui não há modelo de linguagem: quem decide quais ferramentas
-chamar é o cliente (o Claude). Os números [n] das fontes valem para a sessão inteira.
+chamar é o cliente MCP. Os números [n] das fontes valem para a sessão inteira.
 
     python -m mcp_server
 """
