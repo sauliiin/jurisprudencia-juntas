@@ -20,7 +20,7 @@ select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "PT", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["api"]
+known-first-party = ["api", "mcp_server"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -31,8 +31,8 @@ pythonpath = ["."]
 addopts = "-ra --strict-markers"
 
 [tool.coverage.run]
-source = ["api"]
-omit = ["api/__main__.py"]
+source = ["api", "mcp_server"]
+omit = ["api/__main__.py", "mcp_server/__main__.py"]
 
 [tool.coverage.report]
 fail_under = 80
@@ -44,7 +44,7 @@ python_version = "3.12"
 # Modo estrito no código do agente e do servidor MCP. O resto de api/ ainda não passa no
 # mypy (5 erros: api/logs.py, api/routes/acervo.py e o boto3 sem stubs em pergunta.py) e
 # entra só como dependência, sem relatar erros, até ser corrigido.
-files = ["api/agente", "api/routes/agente.py"]
+files = ["api/agente", "api/routes/agente.py", "mcp_server"]
 strict = true
 plugins = ["pydantic.mypy"]
 

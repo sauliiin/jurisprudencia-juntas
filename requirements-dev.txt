@@ -1,5 +1,5 @@
-# Testes e lint da API.
--r requirements-api.txt
+# Testes e lint da API e do servidor MCP.
+-r requirements-mcp.txt
 pytest==9.1.1
 pytest-cov==7.1.0
 httpx2==2.16.0
