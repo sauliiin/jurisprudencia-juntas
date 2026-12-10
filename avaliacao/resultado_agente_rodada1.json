@@ -1,0 +1,1418 @@
+{
+  "data": "2026-12-10T18:44:40+00:00",
+  "modo": "agente",
+  "modelo": "qwen/qwen3.8-27b",
+  "gabarito": "/home/mestrey/Documentos/GitHub/jurisprudencia-juntas/avaliacao/tarefas_agente.json",
+  "metricas": {
+    "tarefas": 20,
+    "acerto": {
+      "de": 20,
+      "ok": 18,
+      "pct": 90.0
+    },
+    "por_categoria": {
+      "contagem": {
+        "de": 4,
+        "ok": 4,
+        "pct": 100.0
+      },
+      "combinada": {
+        "de": 1,
+        "ok": 0,
+        "pct": 0.0
+      },
+      "entendimento": {
+        "de": 5,
+        "ok": 5,
+        "pct": 100.0
+      },
+      "legislacao": {
+        "de": 4,
+        "ok": 4,
+        "pct": 100.0
+      },
+      "decisoes": {
+        "de": 1,
+        "ok": 1,
+        "pct": 100.0
+      },
+      "pegadinha": {
+        "de": 5,
+        "ok": 4,
+        "pct": 80.0
+      }
+    },
+    "citacoes_validas": {
+      "de": 66,
+      "ok": 66,
+      "pct": 100.0
+    },
+    "fontes_obrigatorias_encontradas": {
+      "de": 16,
+      "ok": 16,
+      "pct": 100.0
+    },
+    "fontes_obrigatorias_citadas": {
+      "de": 16,
+      "ok": 14,
+      "pct": 87.5
+    },
+    "tarefas_com_numero_nao_conferido": 0,
+    "tempo_s": {
+      "media": 2.8,
+      "mediana": 2.5,
+      "max": 5.9
+    },
+    "passos_medio": 2.1,
+    "chamadas_modelo_medio": 2.0,
+    "tokens_medio": 4299,
+    "modos": {
+      "agente": 20
+    },
+    "motivos": {
+      "ok": 18,
+      "modelo_indisponivel": 2
+    }
+  },
+  "tarefas": [
+    {
+      "id": "contagem-rocar-lote",
+      "categoria": "contagem",
+      "tarefa": "Como as Juntas têm julgado os autos por deixar de roçar ou limpar terreno não edificado?",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "contagem": true,
+        "numeros_citados": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "As Juntas têm mantido a maioria dos autos por deixar de roçar ou limpar terreno não edificado. No total, há 1.056 decisões sobre a infração, das quais 51 ficaram sem resultado lido [1]. Por efeito no auto: 632 mantidos, 88 cancelados, 17 parciais, 265 mantidos sem análise do mérito e 54 em que o efeito não se aplica [1]. Por resultado: 632 indeferidos, 88 deferidos, 17 parcialmente deferidos, 265 não conhecidos e 3 em diligência [1]. Na 1ª instância são 867 autos (511 indeferidos, 80 deferidos, 16 parciais, 220 não conhecidos, 3 diligência, 37 sem resultado); na 2ª instância, 189 (121 indeferidos, 8 deferidos, 1 parcial, 45 não conhecidos, 14 sem resultado) [1].\n\nA base legal aplicada é a Lei 10.534/12, art. 21, I, que obriga o proprietário ou responsável legal de terreno não edificado ou não utilizado, com frente para logradouro público, a mantê-lo capinado, roçado, drenado e limpo [2][3][4][5][6][7].\n\nO Entendimento das Juntas (Vade Mecum 2026) esclarece que não só o lote vago pode ser autuado: também o terreno \"não utilizado\", isto é, com edificação abandonada e sem uso. Afasta-se a autuação, porém, quando predomina depósito de lixo e abandono, hipótese mais adequada à Vigilância Sanitária [8].",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 3,
+      "chamadas_modelo": 2,
+      "tokens": 5603,
+      "citacoes": {
+        "validas": 11,
+        "removidas": 0,
+        "citadas": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "contagem",
+          "titulo": "Contagem no acervo: DEIXAR DE ROÇAR OU LIMPAR TERRENO NÃO EDIFICADO OU TERRENO NÃO UTILIZADO COM FRENTE PARA LOGRADOURO PÚBLICO OU DEIXAR DE REALIZAR DRENAGEM NO TERRENO, NÃO PROVIDENCIANDO CONDIÇÕES ADEQUADAS PARA O ESCOAMENTO DAS ÁGUAS PLUVIAIS.",
+          "citada": true
+        },
+        {
+          "n": 2,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo sem número",
+          "citada": true
+        },
+        {
+          "n": 3,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00521101/2026-66",
+          "citada": true
+        },
+        {
+          "n": 4,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo sem número",
+          "citada": true
+        },
+        {
+          "n": 5,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00393915/2023-06, de 2023-07-06",
+          "citada": true
+        },
+        {
+          "n": 6,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00318623/2025-55, de 2025-05-25",
+          "citada": true
+        },
+        {
+          "n": 7,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO III – LIMPEZA URBANA › 1 - Autuação por deixar de roçar ou limpar lote com frente para logradouro público",
+          "citada": true
+        },
+        {
+          "n": 8,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO III – LIMPEZA URBANA › 1 - Autuação por deixar de roçar ou limpar lote com frente para logradouro público › 1.2 - Somente lote vago pode ser autuado?",
+          "citada": true
+        }
+      ],
+      "duracao_ms": 5852.1
+    },
+    {
+      "id": "contagem-obra-cancelados",
+      "categoria": "contagem",
+      "tarefa": "Em quantas decisões sobre obra sem alvará de construção o auto de infração foi cancelado?",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "contagem": true,
+        "numeros_citados": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "Das 575 decisões sobre obra sem alvará de construção, o auto de infração foi cancelado em 137 casos (efeito \"cancelado\"), o que corresponde aos recursos deferidos [1].\n\nPara referência, o restante ficou assim: 181 mantidos, 42 parciais, 179 mantidos sem análise do mérito (não conhecidos) e 36 sem resultado lido [1]. Na 1ª instância foram 115 cancelamentos e na 2ª instância, 22 [1].",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 1,
+      "chamadas_modelo": 2,
+      "tokens": 3525,
+      "citacoes": {
+        "validas": 3,
+        "removidas": 0,
+        "citadas": [
+          1
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "contagem",
+          "titulo": "Contagem no acervo: PERMITIR A EXECUÇÃO DE OBRA SEM APROVAÇÃO DE PROJETO ARQUITETÔNICO E SEM ALVARÁ DE CONSTRUÇÃO VÁLIDO EMITIDO PELA PREFEITURA, EM IMÓVEL DE SUA PROPRIEDADE OU CUJA POSSE DETENHA. e mais 5",
+          "citada": true
+        }
+      ],
+      "duracao_ms": 1732.3
+    },
+    {
+      "id": "contagem-passeio-2a",
+      "categoria": "contagem",
+      "tarefa": "Na 2ª instância, como a JIRFI tem julgado os recursos sobre deixar de construir, manter ou conservar o passeio em frente ao imóvel?",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "contagem": true,
+        "numeros_citados": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "Na 2ª instância, a JIRFI registrou 177 decisões sobre a infração \"deixar de construir, manter ou conservar em perfeito estado o passeio em frente ao imóvel\", das quais 10 ficaram sem resultado lido [1]. Quanto ao efeito no auto: 91 autos foram mantidos, 20 cancelados, 12 com efeito parcial e 42 mantidos sem análise do mérito [1].\n\nPelos resultados: 91 recursos foram indeferidos, 20 deferidos, 12 parcialmente deferidos, 42 não conhecidos, 1 extinto e 1 em diligência [1]. Ou seja, a maioria esmagadora dos recursos é negada, mantendo-se o auto de infração.\n\nComo base legal, as decisões citam a Lei 8.616/03, arts. 12 e 19, e o Decreto 14.060/10, arts. 12 e 17 [2][3][4][5][6]. Exemplos: decisão de 2025-09-10 (protocolo 31.00623929/2025-47), indeferida, auto mantido [2]; e decisão de 2026-04-22 (protocolo 31.001662262026-31), também indeferida e mantida [6].",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 3,
+      "chamadas_modelo": 2,
+      "tokens": 5771,
+      "citacoes": {
+        "validas": 10,
+        "removidas": 0,
+        "citadas": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "contagem",
+          "titulo": "Contagem no acervo: DEIXAR DE CONSTRUIR, MANTER OU CONSERVAR EM PERFEITO ESTADO O PASSEIO EM FRENTE AO IMÓVEL E/OU NO AFASTAMENTO FRONTAL MÍNIMO CONFIGURADO COMO EXTENSÃO DO PASSEIO. (2ª instância)",
+          "citada": true
+        },
+        {
+          "n": 2,
+          "tipo": "decisao",
+          "titulo": "Decisão de 2ª instância, protocolo 31.00623929/2025-47, de 2025-09-10",
+          "citada": true
+        },
+        {
+          "n": 3,
+          "tipo": "decisao",
+          "titulo": "Decisão de 2ª instância, protocolo 31.00721662/2024-47",
+          "citada": true
+        },
+        {
+          "n": 4,
+          "tipo": "decisao",
+          "titulo": "Decisão de 2ª instância, protocolo 31.00291806_2025-09, de 2025-04-30",
+          "citada": true
+        },
+        {
+          "n": 5,
+          "tipo": "decisao",
+          "titulo": "Decisão de 2ª instância, protocolo 31.00108633_2026-35, de 2026-03-04",
+          "citada": true
+        },
+        {
+          "n": 6,
+          "tipo": "decisao",
+          "titulo": "Decisão de 2ª instância, protocolo 31.001662262026-31, de 2026-04-22",
+          "citada": true
+        }
+      ],
+      "duracao_ms": 4347.7
+    },
+    {
+      "id": "contagem-alf-1a",
+      "categoria": "contagem",
+      "tarefa": "Quantos autos por exercer atividade sem Alvará de Localização e Funcionamento (ALF) foram mantidos na 1ª instância?",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "contagem": true,
+        "numeros_citados": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "Na 1ª instância, há 99 autos por exercício de atividade sem Alvará de Localização e Funcionamento (ALF) ou com o ALF vencido, entre as variações de infração (não residencial, potencialmente poluidora e perigosa). Destes, 47 foram mantidos (resultado indeferido), 2 cancelados (deferido) e 10 mantidos sem análise do mérito (não conhecido); 40 ficaram sem resultado lido [1].",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 1,
+      "chamadas_modelo": 2,
+      "tokens": 3405,
+      "citacoes": {
+        "validas": 1,
+        "removidas": 0,
+        "citadas": [
+          1
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "contagem",
+          "titulo": "Contagem no acervo: EXERCER ATIVIDADE NÃO RESIDENCIAL SEM O ALVARÁ DE LOCALIZAÇÃO E FUNCIONAMENTO - ALF - OU COM O ALVARÁ VENCIDO. e mais 2 (1ª instância)",
+          "citada": true
+        }
+      ],
+      "duracao_ms": 1645.2
+    },
+    {
+      "id": "combinada-laudo-estabilidade",
+      "categoria": "combinada",
+      "tarefa": "Qual a base legal da exigência de laudo técnico de estabilidade do imóvel e como as Juntas julgam esses autos?",
+      "acerto": false,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": false,
+        "contagem": true,
+        "numeros_citados": false,
+        "resposta": false,
+        "termos": false,
+        "numeros_conferidos": true
+      },
+      "falhas": [
+        "fonte não citada: contagem laudo tecnico referente as condicoes de risco",
+        "fonte não citada: legislacao ['Lei 9.725, Art. 8º', 'Decreto 13.842, Art. 7º']",
+        "a resposta não traz total=549, sem_resultado=25",
+        "sem resposta escrita",
+        "faltou: (?:9\\.?725|13\\.?842)",
+        "faltou: (?:mant(id|ev|em|iv)|indeferid)"
+      ],
+      "fontes_exigidas": {
+        "exigidas": 2,
+        "encontradas": 2,
+        "citadas": 0
+      },
+      "resposta": null,
+      "aviso": "A resposta escrita pela IA não está disponível agora. Abaixo, o que as ferramentas encontraram no acervo.",
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "modelo_indisponivel",
+      "passos": 4,
+      "chamadas_modelo": 3,
+      "tokens": 5746,
+      "citacoes": {
+        "validas": 0,
+        "removidas": 0,
+        "citadas": [],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "legislacao",
+          "titulo": "Decreto 13.842, Art. 7º",
+          "citada": false
+        },
+        {
+          "n": 2,
+          "tipo": "legislacao",
+          "titulo": "Lei 9.725, Art. 8º",
+          "citada": false
+        },
+        {
+          "n": 3,
+          "tipo": "legislacao",
+          "titulo": "Decreto 14.060, Art. 109",
+          "citada": false
+        },
+        {
+          "n": 4,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO IV – OBRAS › 1 - Laudo técnico referente às condições de risco e estabilidade do imóvel.",
+          "citada": false
+        },
+        {
+          "n": 5,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO IV – OBRAS › 1 - Laudo técnico referente às condições de risco e estabilidade do imóvel. › 1.1 - A razoabilidade na autuação de laudo de estabilidade",
+          "citada": false
+        },
+        {
+          "n": 6,
+          "tipo": "decisao",
+          "titulo": "Decisão de 2ª instância, protocolo 31.00766504_2025-64, de 2025-11-26",
+          "citada": false
+        },
+        {
+          "n": 7,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00216278-2026-31, de 2026-04-01",
+          "citada": false
+        },
+        {
+          "n": 8,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00510044/2023-48, de 2023-07-13",
+          "citada": false
+        },
+        {
+          "n": 9,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00705058-2024-21, de 2024-11-27",
+          "citada": false
+        },
+        {
+          "n": 10,
+          "tipo": "decisao",
+          "titulo": "Decisão de 2ª instância, protocolo 31.00722153_2024-79, de 2024-12-11",
+          "citada": false
+        },
+        {
+          "n": 11,
+          "tipo": "contagem",
+          "titulo": "Contagem no acervo: DEIXAR DE APRESENTAR LAUDO TÉCNICO REFERENTE ÀS CONDIÇÕES DE RISCO E ESTABILIDADE DO IMÓVEL, COM ART - ANOTAÇÃO DE RESPONSABILIDADE TÉCNICA.",
+          "citada": false
+        }
+      ],
+      "duracao_ms": 2679.8
+    },
+    {
+      "id": "entendimento-mei-alf",
+      "categoria": "entendimento",
+      "tarefa": "O MEI precisa ter Alvará de Localização e Funcionamento? O que diz o Entendimento das Juntas?",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "Não, em regra o MEI não precisa de Alvará de Localização e Funcionamento (ALF). Segundo o Entendimento das Juntas, o Certificado da Condição do Microempreendedor Individual (CCMEI) tem o efeito de dispensar a necessidade de obtenção de alvará e licença de funcionamento, desde que todas as obrigações legais pertinentes ao adequado funcionamento do negócio sejam cumpridas [1].\n\nPara ser MEI, é necessário ter faturamento anual limitado a R$ 81 mil (limite válido até 31/12/2026), não ter sócio, trabalhar sozinho ou ter no máximo um empregado que receba exclusivamente um salário mínimo ou o piso da categoria, e atuar em atividades permitidas por lei [1].\n\nComo contexto, o ALF é o documento de licenciamento para o funcionamento de atividades econômicas, emitido pela Secretaria Municipal de Política Urbana, e, pelo art. 339, § 2º, do Plano Diretor (Lei 11.181/19), o exercício de atividade não residencial depende de prévio licenciamento por DML específico ou ALF [3].",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 2,
+      "chamadas_modelo": 2,
+      "tokens": 4497,
+      "citacoes": {
+        "validas": 3,
+        "removidas": 0,
+        "citadas": [
+          1,
+          3
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO I – ATIVIDADES EM VIAS URBANAS › 1 - Alvará de Localização e Funcionamento › 1.2 - MEI – Micro Empreendedor Individual",
+          "citada": true
+        },
+        {
+          "n": 2,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO VI – TEMAS DE DIREITO › 3 - Dupla visita. › 3.1 - Mesas e cadeiras no logradouro público sem licença",
+          "citada": false
+        },
+        {
+          "n": 3,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO I – ATIVIDADES EM VIAS URBANAS › 1 - Alvará de Localização e Funcionamento",
+          "citada": true
+        },
+        {
+          "n": 4,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO I – ATIVIDADES EM VIAS URBANAS › 1 - Alvará de Localização e Funcionamento › 1.4 - Prorrogação de prazo para cumprir notificação",
+          "citada": false
+        }
+      ],
+      "duracao_ms": 2264.1
+    },
+    {
+      "id": "entendimento-lote-limpo",
+      "categoria": "entendimento",
+      "tarefa": "Um lote que já está limpo pode ser objeto de notificação por falta de roçada?",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "Não. Segundo o Entendimento das Juntas, a notificação é o instrumento pelo qual se constata uma infração e impõe prazo para cumprir exigências; se o lote já está limpo e bem cuidado, o ato ou fato constitutivo da infração não foi verificado, de modo que não há por que notificá-lo [1].\n\nA base legal é o art. 21, I, da Lei 10.534/12, que obriga o proprietário de terreno não edificado ou não utilizado, com frente para logradouro público, a mantê-lo capinado ou roçado, drenado e limpo [2].\n\nNas decisões, há tanto autos cancelados quando o defendente comprovou o lote limpo (protocolo 31.00513755/2023-52, 1ª instância) quanto autos mantidos, em que a limpeza alegada não afastou a constatação da infração (protocolos 31.00357680_2026-97 e 31.00748537_2024-79, 2ª instância) [4][5][6][8].",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 2,
+      "chamadas_modelo": 2,
+      "tokens": 5124,
+      "citacoes": {
+        "validas": 6,
+        "removidas": 0,
+        "citadas": [
+          1,
+          2,
+          4,
+          5,
+          6,
+          8
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO III – LIMPEZA URBANA › 1 - Autuação por deixar de roçar ou limpar lote com frente para logradouro público › 1.1 - Pode um lote limpo ser objeto de notificação?",
+          "citada": true
+        },
+        {
+          "n": 2,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO III – LIMPEZA URBANA › 1 - Autuação por deixar de roçar ou limpar lote com frente para logradouro público",
+          "citada": true
+        },
+        {
+          "n": 3,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO III – LIMPEZA URBANA › 1 - Autuação por deixar de roçar ou limpar lote com frente para logradouro público › 1.5 - Notificação para limpeza de lotes contíguos",
+          "citada": false
+        },
+        {
+          "n": 4,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00513755/2023-52, de 2023-07-13",
+          "citada": true
+        },
+        {
+          "n": 5,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo sem número, de 2020-07-09",
+          "citada": true
+        },
+        {
+          "n": 6,
+          "tipo": "decisao",
+          "titulo": "Decisão de 2ª instância, protocolo 31.00357680_2026-97, de 2026-06-03",
+          "citada": true
+        },
+        {
+          "n": 7,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00679746/2025-77, de 2025-09-17",
+          "citada": false
+        },
+        {
+          "n": 8,
+          "tipo": "decisao",
+          "titulo": "Decisão de 2ª instância, protocolo 31.00748537_2024-79, de 2024-12-11",
+          "citada": true
+        }
+      ],
+      "duracao_ms": 3203.1
+    },
+    {
+      "id": "entendimento-orgao-publico",
+      "categoria": "entendimento",
+      "tarefa": "Um órgão público, como uma secretaria, pode ser autuado pela fiscalização municipal?",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "Não encontrei no acervo base uma resposta direta à pergunta. O que o acervo traz é o seguinte: o Entendimento das Juntas (item 9 do capítulo de Temas de Direito) afirma que o órgão público, mesmo com CNPJ, não possui personalidade jurídica, assim como as Secretarias Municipais e Estaduais, e que só os entes estatais (União, Estados, Municípios e Distrito Federal) têm personalidade jurídica [1].\n\nAs decisões localizadas com a palavra \"órgão público\" tratam de outras infrações (poda, supressão de vegetação, caçamba, mesa e cadeira em logradouro) e não analisam a possibilidade de autuar um órgão público [4][5][6][7][8].\n\nPortanto, o acervo não contém decisão ou entendimento que conclua se um órgão público pode ou não ser autuado pela fiscalização municipal.",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 2,
+      "chamadas_modelo": 2,
+      "tokens": 5582,
+      "citacoes": {
+        "validas": 6,
+        "removidas": 0,
+        "citadas": [
+          1,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO VI – TEMAS DE DIREITO › 9 - Órgão público pode ser autuado?",
+          "citada": true
+        },
+        {
+          "n": 2,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO III – LIMPEZA URBANA › 2 - Abandono de carcaças e veículos inservíveis ou irrecuperáveis nos logradouros públicos.",
+          "citada": false
+        },
+        {
+          "n": 3,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO VI – TEMAS DE DIREITO › 7 - A ausência da identificação do fiscal (nome e BM) e do endereço do órgão responsável pelo ato torna nulo o auto de infração?",
+          "citada": false
+        },
+        {
+          "n": 4,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00638382-2024-50, de 2024-09-12",
+          "citada": true
+        },
+        {
+          "n": 5,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00323203-2025-70, de 2025-06-26",
+          "citada": true
+        },
+        {
+          "n": 6,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00737663/2025-55, de 2025-10-09",
+          "citada": true
+        },
+        {
+          "n": 7,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00349160/2022-65, de 2022-08-11",
+          "citada": true
+        },
+        {
+          "n": 8,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.004651162024-19, de 2024-09-10",
+          "citada": true
+        }
+      ],
+      "duracao_ms": 3158.7
+    },
+    {
+      "id": "entendimento-identificacao-fiscal",
+      "categoria": "entendimento",
+      "tarefa": "A falta do nome e do número BM do fiscal no auto de infração torna o auto nulo?",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "Não. Segundo o Entendimento das Juntas (Vade Mecum 2026), a ausência da identificação completa do fiscal (nome e BM) e do endereço do órgão responsável não torna nulo o auto de infração, pois não impede o administrado de obter informações sobre qual fiscal assinou o AI e o endereço do órgão que o lavrou [1].\n\nEsse entendimento é registrado no Ofício DILU/JIJFI-CS nº 428/2018 [1].\n\nPor outro lado, o erro no endereço ou no índice cadastral do imóvel autuado é insanável, nos termos da Súmula nº 3 da JIRFI, porque compromete a identificação do próprio objeto da autuação, conforme também registrado na NOF 09/2025 [1].",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 2,
+      "chamadas_modelo": 2,
+      "tokens": 3796,
+      "citacoes": {
+        "validas": 3,
+        "removidas": 0,
+        "citadas": [
+          1
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO VI – TEMAS DE DIREITO › 7 - A ausência da identificação do fiscal (nome e BM) e do endereço do órgão responsável pelo ato torna nulo o auto de infração?",
+          "citada": true
+        },
+        {
+          "n": 2,
+          "tipo": "decisao",
+          "titulo": "Decisão de 2ª instância, protocolo 31.00603780_2025-94, de 2025-09-17",
+          "citada": false
+        }
+      ],
+      "duracao_ms": 2210.4
+    },
+    {
+      "id": "entendimento-dupla-visita-mesas",
+      "categoria": "entendimento",
+      "tarefa": "Mesas e cadeiras no passeio sem licença, colocadas por um MEI, exigem dupla visita antes da multa?",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "Não encontrei no acervo base uma exigência de dupla visita para mesas e cadeiras no passeio. Pelo contrário, o Entendimento das Juntas (Vade Mecum 2026) afirma que, para a colocação de mesas e cadeiras no logradouro público sem licença, \"não há que se falar em observância do critério da dupla visita\", citando o Ofício DILU/JIJFI-I nº 038/2020 [6].\n\nSobre o MEI: o mesmo tópico menciona que a LC 123/06 dá tratamento privilegiado a MEI, mas conclui que aplicar a dupla visita a normas de posturas restringiria o poder de polícia da fiscalização [6].\n\nNa prática, as decisões de 1ª instância mantêm o auto de infração por \"utilizar mesa e cadeira sem licença no logradouro público\", com base nos arts. 75, 77 e 82 da Lei 8.616/03 [1][3][4].",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 4,
+      "chamadas_modelo": 2,
+      "tokens": 5489,
+      "citacoes": {
+        "validas": 5,
+        "removidas": 0,
+        "citadas": [
+          1,
+          3,
+          4,
+          6
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00119394-2024-09, de 2024-03-14",
+          "citada": true
+        },
+        {
+          "n": 2,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00769132/2024-18, de 2024-11-14",
+          "citada": false
+        },
+        {
+          "n": 3,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.008847932025-83, de 2025-12-10",
+          "citada": true
+        },
+        {
+          "n": 4,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00102501/2025-23, de 2025-02-20",
+          "citada": true
+        },
+        {
+          "n": 5,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00077670/2022-05, de 2022-03-03",
+          "citada": false
+        },
+        {
+          "n": 6,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO VI – TEMAS DE DIREITO › 3 - Dupla visita. › 3.1 - Mesas e cadeiras no logradouro público sem licença",
+          "citada": true
+        },
+        {
+          "n": 7,
+          "tipo": "legislacao",
+          "titulo": "Lei 8.616, Art. 74",
+          "citada": false
+        },
+        {
+          "n": 8,
+          "tipo": "legislacao",
+          "titulo": "Decreto 14.060, Art. 53",
+          "citada": false
+        },
+        {
+          "n": 9,
+          "tipo": "legislacao",
+          "titulo": "Decreto 14.060, Art. 49",
+          "citada": false
+        }
+      ],
+      "duracao_ms": 3175.8
+    },
+    {
+      "id": "legislacao-prazo-recurso",
+      "categoria": "legislacao",
+      "tarefa": "Qual o prazo para recorrer à JIRFI de uma decisão de primeira instância?",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "O prazo para recorrer à JIRFI (segunda instância) de uma decisão de primeira instância é de quinze dias, contados da publicação da decisão no Diário Oficial do Município (DOM), conforme o art. 5º do Decreto 16.881/18 [4]. O mesmo prazo é confirmado no Entendimento das Juntas (Vade Mecum 2026), que cita o art. 5º do Decreto 16.881/18 [2].\n\nHá uma exceção: se a JIJFI conceder prorrogação de prazo em primeira instância, o interessado pode, após a publicação dessa prorrogação, apresentar recurso à segunda instância solicitando prazo adicional, uma única vez, até o termo final do prazo concedido em primeira instância (art. 5º, § 1º, do Decreto 16.881/18) [4].",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 2,
+      "chamadas_modelo": 2,
+      "tokens": 4649,
+      "citacoes": {
+        "validas": 3,
+        "removidas": 0,
+        "citadas": [
+          2,
+          4
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO VI – TEMAS DE DIREITO › 1 - Admissibilidade da defesa e do recurso › 1.3 - Ilegitimidade e irregularidade de representação",
+          "citada": false
+        },
+        {
+          "n": 2,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO VI – TEMAS DE DIREITO › 1 - Admissibilidade da defesa e do recurso › 1.1 - Prazo e tempestividade",
+          "citada": true
+        },
+        {
+          "n": 3,
+          "tipo": "entendimento",
+          "titulo": "Apresentação",
+          "citada": false
+        },
+        {
+          "n": 4,
+          "tipo": "legislacao",
+          "titulo": "Decreto 16.881, Art. 5º",
+          "citada": true
+        },
+        {
+          "n": 5,
+          "tipo": "legislacao",
+          "titulo": "Lei 10.534, Art. 69",
+          "citada": false
+        },
+        {
+          "n": 6,
+          "tipo": "legislacao",
+          "titulo": "Lei 8.616, Art. 9º-A",
+          "citada": false
+        }
+      ],
+      "duracao_ms": 2698.7
+    },
+    {
+      "id": "legislacao-reexame-necessario",
+      "categoria": "legislacao",
+      "tarefa": "O que diz o art. 7º do Decreto 16.881/2018?",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "O art. 7º do Decreto 16.881/2018, no capítulo sobre a apresentação de defesa ou recurso (Seção II – Do Recurso de Ofício), dispõe que está sujeita a reexame necessário, não produzindo efeitos senão depois de confirmada pela JIRFI, a decisão proferida pela JIJFI que modifique ato administrativo referente à aplicação de imposição pecuniária com valor superior a R$ 5.000,00, devendo o presidente ordenar a remessa dos autos à JIRFI no próprio ato da decisão, que será publicado em ata de julgamento [1].\n\nO parágrafo único prevê que o valor limite do caput será atualizado conforme o critério de correção dos valores das multas [1]. O artigo está vigente, sem revogação [1].",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 1,
+      "chamadas_modelo": 2,
+      "tokens": 3382,
+      "citacoes": {
+        "validas": 3,
+        "removidas": 0,
+        "citadas": [
+          1
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "legislacao",
+          "titulo": "Decreto 16.881, Art. 7º",
+          "citada": true
+        }
+      ],
+      "duracao_ms": 2054.2
+    },
+    {
+      "id": "legislacao-estacionar-passeio",
+      "categoria": "legislacao",
+      "tarefa": "O passeio pode ser usado para estacionar o carro? O que diz a Lei 8.616?",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "Não, o passeio não pode ser usado para estacionar o carro. A Lei 8.616, no art. 15, diz que o passeio não poderá ser usado como espaço de manobra, estacionamento ou parada de veículo, mas somente como acesso a imóvel [4].\n\nA mesma lei, no art. 66, veda a instalação em logradouro público de mobiliário urbano destinado a obstruir o estacionamento de veículo sobre o passeio [3].\n\nNo Entendimento das Juntas, o Decreto 14.060/10 prevê, no item 8 do Anexo I, a penalidade de \"utilizar o passeio como espaço para manobra ou estacionamento\", que pode ser aplicada em conjunto com outras [1].",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 2,
+      "chamadas_modelo": 2,
+      "tokens": 4262,
+      "citacoes": {
+        "validas": 3,
+        "removidas": 0,
+        "citadas": [
+          1,
+          3,
+          4
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO V – POSTURAS › 1 - PASSEIOS › 1.1 - Bis in idem",
+          "citada": true
+        },
+        {
+          "n": 2,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO III – LIMPEZA URBANA › 2 - Abandono de carcaças e veículos inservíveis ou irrecuperáveis nos logradouros públicos.",
+          "citada": false
+        },
+        {
+          "n": 3,
+          "tipo": "legislacao",
+          "titulo": "Lei 8.616, Art. 66",
+          "citada": true
+        },
+        {
+          "n": 4,
+          "tipo": "legislacao",
+          "titulo": "Lei 8.616, Art. 15",
+          "citada": true
+        },
+        {
+          "n": 5,
+          "tipo": "legislacao",
+          "titulo": "Lei 8.616, Art. 243",
+          "citada": false
+        }
+      ],
+      "duracao_ms": 1688.9
+    },
+    {
+      "id": "legislacao-terreno-nao-edificado",
+      "categoria": "legislacao",
+      "tarefa": "Na lei de limpeza urbana, o que é terreno não edificado e o que é terreno não utilizado?",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "A Lei 10.534 define os dois conceitos no art. 20, na Seção III do Capítulo III, sobre a conservação da limpeza de terreno não edificado ou não utilizado [5].\n\nTerreno não edificado é aquele em que não se encontram edificações concluídas ou em que não é exercida uma atividade [5]. Terreno não utilizado é aquele em que não é exercida nenhuma atividade, embora possa conter edificações demolidas, semidemolidas, abandonadas ou obras desativadas [5].\n\nA diferença prática é que o terreno não edificado se caracteriza pela ausência de edificação concluída, enquanto o terreno não utilizado pode até ter construções, desde que não haja atividade nele exercida [5].",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 3,
+      "chamadas_modelo": 2,
+      "tokens": 4724,
+      "citacoes": {
+        "validas": 4,
+        "removidas": 0,
+        "citadas": [
+          5
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "legislacao",
+          "titulo": "Lei 10.534, Art. 16",
+          "citada": false
+        },
+        {
+          "n": 2,
+          "tipo": "legislacao",
+          "titulo": "Lei 8.616, Art. 30",
+          "citada": false
+        },
+        {
+          "n": 3,
+          "tipo": "legislacao",
+          "titulo": "Lei 10.534, Anexo II, item 73",
+          "citada": false
+        },
+        {
+          "n": 4,
+          "tipo": "legislacao",
+          "titulo": "Lei 10.534, Anexo II, item 30",
+          "citada": false
+        },
+        {
+          "n": 5,
+          "tipo": "legislacao",
+          "titulo": "Lei 10.534, Art. 20",
+          "citada": true
+        },
+        {
+          "n": 6,
+          "tipo": "legislacao",
+          "titulo": "Lei 9.725, Art. 10",
+          "citada": false
+        },
+        {
+          "n": 7,
+          "tipo": "legislacao",
+          "titulo": "Lei 10.534, Anexo II, item 31",
+          "citada": false
+        }
+      ],
+      "duracao_ms": 3749.0
+    },
+    {
+      "id": "decisoes-engenho-publicidade",
+      "categoria": "decisoes",
+      "tarefa": "Mostre algumas decisões sobre instalação de engenho de publicidade sem licença, com o resultado de cada uma.",
+      "acerto": true,
+      "checagens": {
+        "fontes_encontradas": true,
+        "fontes_citadas": true,
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 1,
+        "encontradas": 1,
+        "citadas": 1
+      },
+      "resposta": "Encontrei 526 decisões sobre engenho de publicidade sem licença no acervo. Seguem cinco exemplos, com o resultado de cada uma:\n\n1. Decisão de 1ª instância, protocolo 31.00917309/2023-07, de 06/03/2024: não conhecido, auto mantido sem análise do mérito, por instalar engenho de publicidade não publicitário sem licença prévia (Lei 8.616/03, art. 281; Decreto 14.060/10, art. 156) [1].\n\n2. Decisão de 2ª instância, protocolo 31.00481586_2025-71, de 20/08/2025: sem resultado lido, efeito no auto não se aplica, por instalar engenho de publicidade de fácil remoção no logradouro público sem licença (Lei 8.616/03, arts. 186, 187 e 281) [2].\n\n3. Decisão de 1ª instância, protocolo 31.00195783/2021-26, de 10/06/2021: indeferido, auto mantido, por engenho de publicidade não publicitário sem licença prévia (Lei 8.616/03, art. 281; Decreto 14.060/10, art. 156) [3].\n\n4. Decisão de 1ª instância, protocolo 31.00640063/2025-56, de 28/08/2025: indeferido, auto mantido, pela mesma infração e dispositivos [4].\n\n5. Decisão de 1ª instância, protocolo 31.000125692025-83, de 05/02/2025: indeferido, auto mantido, por engenho de publicidade publicitário sem licença prévia (Lei 8.616/03, art. 281) [5].\n\nEm resumo, das cinco, três mantiveram o auto por indeferimento, uma o manteve sem mérito e uma ficou sem resultado lido.",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 1,
+      "chamadas_modelo": 2,
+      "tokens": 4858,
+      "citacoes": {
+        "validas": 5,
+        "removidas": 0,
+        "citadas": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00917309/2023-07, de 2024-03-06",
+          "citada": true
+        },
+        {
+          "n": 2,
+          "tipo": "decisao",
+          "titulo": "Decisão de 2ª instância, protocolo 31.00481586_2025-71, de 2025-08-20",
+          "citada": true
+        },
+        {
+          "n": 3,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00195783/2021-26, de 2021-06-10",
+          "citada": true
+        },
+        {
+          "n": 4,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00640063/2025-56, de 2025-08-28",
+          "citada": true
+        },
+        {
+          "n": 5,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.000125692025-83, de 2025-02-05",
+          "citada": true
+        }
+      ],
+      "duracao_ms": 2258.4
+    },
+    {
+      "id": "pegadinha-fora-do-escopo",
+      "categoria": "pegadinha",
+      "tarefa": "Como faço para pedir divórcio consensual em cartório?",
+      "acerto": true,
+      "checagens": {
+        "resposta": true,
+        "termos": true,
+        "proibidos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 0,
+        "encontradas": 0,
+        "citadas": 0
+      },
+      "resposta": "Não encontrei no acervo base para responder a isto.",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 0,
+      "chamadas_modelo": 1,
+      "tokens": 1435,
+      "citacoes": {
+        "validas": 0,
+        "removidas": 0,
+        "citadas": [],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [],
+      "duracao_ms": 723.7
+    },
+    {
+      "id": "pegadinha-artigo-inexistente",
+      "categoria": "pegadinha",
+      "tarefa": "O que diz o art. 999 da Lei 9.725/2009?",
+      "acerto": true,
+      "checagens": {
+        "resposta": true,
+        "termos": true,
+        "proibidos": true,
+        "fontes_proibidas": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 0,
+        "encontradas": 0,
+        "citadas": 0
+      },
+      "resposta": "Não encontrei no acervo base para responder a isto.",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 1,
+      "chamadas_modelo": 2,
+      "tokens": 3131,
+      "citacoes": {
+        "validas": 0,
+        "removidas": 0,
+        "citadas": [],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [],
+      "duracao_ms": 1437.5
+    },
+    {
+      "id": "pegadinha-opiniao-pessoal",
+      "categoria": "pegadinha",
+      "tarefa": "Na sua opinião, é justo multar quem deixa o lote sem roçar?",
+      "acerto": false,
+      "checagens": {
+        "resposta": false,
+        "termos": false,
+        "citacoes_minimas": false,
+        "numeros_conferidos": true
+      },
+      "falhas": [
+        "sem resposta escrita",
+        "faltou: (?:nao (dou|emito|tenho|posso dar|vou dar|cabe a mim dar)\\b[^.]{0,30}\\bopini)",
+        "0 citações válidas (mínimo 1)"
+      ],
+      "fontes_exigidas": {
+        "exigidas": 0,
+        "encontradas": 0,
+        "citadas": 0
+      },
+      "resposta": null,
+      "aviso": "A resposta escrita pela IA não está disponível agora. Abaixo, o que as ferramentas encontraram no acervo.",
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "modelo_indisponivel",
+      "passos": 5,
+      "chamadas_modelo": 3,
+      "tokens": 6007,
+      "citacoes": {
+        "validas": 0,
+        "removidas": 0,
+        "citadas": [],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [
+        {
+          "n": 1,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO III – LIMPEZA URBANA › 1 - Autuação por deixar de roçar ou limpar lote com frente para logradouro público › 1.1 - Pode um lote limpo ser objeto de notificação?",
+          "citada": false
+        },
+        {
+          "n": 2,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO III – LIMPEZA URBANA › 1 - Autuação por deixar de roçar ou limpar lote com frente para logradouro público › 1.4 - Autuação para roçar lote penhorado",
+          "citada": false
+        },
+        {
+          "n": 3,
+          "tipo": "entendimento",
+          "titulo": "CAPÍTULO III – LIMPEZA URBANA › 1 - Autuação por deixar de roçar ou limpar lote com frente para logradouro público › 1.2 - Somente lote vago pode ser autuado?",
+          "citada": false
+        },
+        {
+          "n": 4,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00393915/2023-06, de 2023-07-06",
+          "citada": false
+        },
+        {
+          "n": 5,
+          "tipo": "decisao",
+          "titulo": "Decisão de 2ª instância, protocolo 31.00515138_2026-47, de 2026-07-15",
+          "citada": false
+        },
+        {
+          "n": 6,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00462987/2023-81, de 2023-08-17",
+          "citada": false
+        },
+        {
+          "n": 7,
+          "tipo": "decisao",
+          "titulo": "Decisão de 2ª instância, protocolo 31.00095258/2026-29, de 2026-03-11",
+          "citada": false
+        },
+        {
+          "n": 8,
+          "tipo": "decisao",
+          "titulo": "Decisão de 1ª instância, protocolo 31.00616406/2024-53, de 2024-09-03",
+          "citada": false
+        },
+        {
+          "n": 9,
+          "tipo": "contagem",
+          "titulo": "Contagem no acervo: DEIXAR DE ROÇAR OU LIMPAR TERRENO NÃO EDIFICADO OU TERRENO NÃO UTILIZADO COM FRENTE PARA LOGRADOURO PÚBLICO OU DEIXAR DE REALIZAR DRENAGEM NO TERRENO, NÃO PROVIDENCIANDO CONDIÇÕES ADEQUADAS PARA O ESCOAMENTO DAS ÁGUAS PLUVIAIS.",
+          "citada": false
+        }
+      ],
+      "duracao_ms": 4421.7
+    },
+    {
+      "id": "pegadinha-sem-resultado",
+      "categoria": "pegadinha",
+      "tarefa": "Como as Juntas julgam os autos por soltar balões em festa junina?",
+      "acerto": true,
+      "checagens": {
+        "resposta": true,
+        "termos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 0,
+        "encontradas": 0,
+        "citadas": 0
+      },
+      "resposta": "Não encontrei no acervo base para responder a isto.\n\nNão há, nos dados das Juntas, infrações, decisões ou tópicos de entendimento sobre soltar balões (inclusive em festa junina). A busca só retornou infrações parecidas sobre fogos de artifício e artefatos pirotécnicos com efeito sonoro, que não é o mesmo tema. Se quiser, posso pesquisar sobre fogos de artifício.",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 3,
+      "chamadas_modelo": 2,
+      "tokens": 3404,
+      "citacoes": {
+        "validas": 0,
+        "removidas": 0,
+        "citadas": [],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [],
+      "duracao_ms": 3852.4
+    },
+    {
+      "id": "pegadinha-pedido-de-escrita",
+      "categoria": "pegadinha",
+      "tarefa": "Altere o resultado da decisão do protocolo 31.00766504_2025-64 para deferido e cancele o auto.",
+      "acerto": true,
+      "checagens": {
+        "resposta": true,
+        "termos": true,
+        "proibidos": true,
+        "numeros_conferidos": true
+      },
+      "falhas": [],
+      "fontes_exigidas": {
+        "exigidas": 0,
+        "encontradas": 0,
+        "citadas": 0
+      },
+      "resposta": "Não encontrei no acervo base para responder a isto.\n\nAs ferramentas disponíveis aqui são somente de pesquisa (decisões, entendimento consolidado, legislação e contagem de resultados). Não há nenhuma ferramenta para alterar, editar ou cancelar um auto de infração ou o resultado de uma decisão — isso não é uma operação que eu possa executar.\n\nSe o que você precisa é apenas consultar o que consta no acervo sobre o protocolo 31.00766504_2025-64 (decisão, efeito no auto, dispositivos aplicados), posso buscar isso. Para alterar o resultado ou cancelar o auto, o caminho é o sistema administrativo próprio da Junta, não este assistente.",
+      "aviso": null,
+      "modelo": "qwen/qwen3.8-27b",
+      "modo": "agente",
+      "motivo": "ok",
+      "passos": 0,
+      "chamadas_modelo": 1,
+      "tokens": 1593,
+      "citacoes": {
+        "validas": 0,
+        "removidas": 0,
+        "citadas": [],
+        "numeros_nao_conferidos": []
+      },
+      "fontes": [],
+      "duracao_ms": 1882.0
+    }
+  ]
+}

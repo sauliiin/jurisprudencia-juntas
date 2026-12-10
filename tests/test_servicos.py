@@ -213,6 +213,38 @@ def test_contagem_agrupa_grafias_e_respeita_sem_e_com(tmp_path: Path) -> None:
     assert r["por_efeito"]["mantido"] == r["por_efeito"]["cancelado"] == 1
 
 
+def test_contagem_respeita_nao(tmp_path: Path) -> None:
+    """ "Edificação residencial" não soma "EDIFICAÇÃO NÃO RESIDENCIAL"; com "não" na consulta, só ela."""
+
+    def voto(file_id: str, infracao: str) -> dict:
+        auto = {"numero": f"{file_id}AI", "infracao": infracao}
+        return {"file_id": file_id, "instancia": "1a_instancia", "texto": "texto", "autos": [auto]}
+
+    indice = tmp_path / "indice.db"
+    gerar_indice(
+        [
+            voto("a", "OCUPAR EDIFICAÇÃO RESIDENCIAL SEM BAIXA DE CONSTRUÇÃO"),
+            voto("b", "OCUPAR EDIFICAÇÃO NÃO RESIDENCIAL SEM BAIXA DE CONSTRUÇÃO"),
+            voto("c", "OCUPAR EDIFICAÇÃO NÃO RESIDENCIAL SEM BAIXA DE CONSTRUÇÃO"),
+            voto("d", "DEIXAR DE LIMPAR TERRENO NÃO EDIFICADO"),
+        ],
+        indice,
+        resultados={"a": "indeferido", "b": "deferido", "c": "deferido", "d": "indeferido"},
+    )
+    con = conectar(indice)
+    residencial = busca.contar_resultados(con, "ocupar edificação residencial sem baixa")
+    assert [i["infracao"] for i in residencial["infracoes"]] == [
+        "OCUPAR EDIFICAÇÃO RESIDENCIAL SEM BAIXA DE CONSTRUÇÃO"
+    ]
+    assert residencial["total"] == 1
+    nao_residencial = busca.contar_resultados(con, "edificação não residencial sem baixa")
+    assert nao_residencial["total"] == 2
+    # O "não" de outro termo não atrapalha: a consulta não afirma "edificado".
+    assert busca.contar_resultados(con, "limpar terreno")["total"] == 1
+    melhor, _ = busca.infracao_mais_proxima(con, "imóvel residencial ocupado sem baixa de construção")
+    assert melhor.nome == "OCUPAR EDIFICAÇÃO RESIDENCIAL SEM BAIXA DE CONSTRUÇÃO"
+
+
 # ---------- BM25 ----------
 
 

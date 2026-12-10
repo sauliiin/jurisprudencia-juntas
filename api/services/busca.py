@@ -7,6 +7,7 @@ import re
 import sqlite3
 from collections import Counter
 from dataclasses import dataclass, field
+from itertools import pairwise
 from pathlib import Path
 from urllib.parse import quote
 
@@ -245,12 +246,22 @@ _VAZIAS_TAREFA = _VAZIAS_INFRACAO | frozenset(
 )
 
 
+def _negados(lista: list[str] | tuple[str, ...]) -> frozenset[str]:
+    """Termos logo depois de "não": em "EDIFICAÇÃO NÃO RESIDENCIAL", "residencial" está negado."""
+    return frozenset(seguinte for termo, seguinte in pairwise(lista) if termo == "nao")
+
+
 @dataclass(frozen=True)
 class Infracao:
     nome: str = field(compare=False)
     grafias: tuple[str, ...] = field(compare=False)
     decisoes: int = field(compare=False)
     termos: frozenset[str]
+    negados: frozenset[str] = field(default=frozenset(), compare=False)
+
+    def contradiz(self, lista: list[str]) -> bool:
+        """O texto afirma um termo que a infração nega ("residencial" x "NÃO RESIDENCIAL")."""
+        return bool(self.negados & (set(lista) - _negados(lista)))
 
 
 def infracoes(con: sqlite3.Connection) -> list[Infracao]:
@@ -271,6 +282,7 @@ def infracoes(con: sqlite3.Connection) -> list[Infracao]:
                 grafias=tuple(sorted(grafias)),
                 decisoes=len(set().union(*grafias.values())),
                 termos=frozenset(chave),
+                negados=_negados(chave),
             )
         )
     return sorted(saida, key=lambda i: (-i.decisoes, i.nome))
@@ -289,7 +301,7 @@ def infracao_mais_proxima(con: sqlite3.Connection, texto: str, minimo: int = 2) 
     def nota(i: Infracao) -> float:
         return sum(math.log(1 + len(todas) / df[t]) for t in set(alvo) & i.termos)
 
-    candidatas = [i for i in todas if len(set(alvo) & i.termos) >= minimo]
+    candidatas = [i for i in todas if len(set(alvo) & i.termos) >= minimo and not i.contradiz(alvo)]
     if not candidatas:
         return None
     melhor = max(candidatas, key=lambda i: (len(set(alvo) & i.termos), nota(i), i.decisoes))
@@ -300,13 +312,17 @@ def contar_resultados(con: sqlite3.Connection, infracao: str, instancia: str = "
     """Quantas decisões de uma infração tiveram cada resultado: contagem exata, feita no SQL.
 
     `infracao` é comparada sem acento, caixa ou plural com as infrações dos autos: vale a
-    infração idêntica ou, se não houver, todas as que contêm os termos dela. Sem nenhuma,
+    infração idêntica ou, se não houver, todas as que contêm os termos dela sem negar nenhum
+    ("edificação residencial" não soma "EDIFICAÇÃO NÃO RESIDENCIAL"). Sem nenhuma,
     `parecidas` lista as mais próximas, para tentar de novo com o nome exato. Cada decisão
     conta uma vez, mesmo com vários autos da mesma infração.
     """
-    alvo = frozenset(termos(infracao, _VAZIAS_INFRACAO))
+    lista = termos(infracao, _VAZIAS_INFRACAO)
+    alvo = frozenset(lista)
     todas = infracoes(con)
-    casadas = [i for i in todas if alvo and i.termos == alvo] or [i for i in todas if alvo and alvo <= i.termos]
+    casadas = [i for i in todas if alvo and i.termos == alvo] or [
+        i for i in todas if alvo and alvo <= i.termos and not i.contradiz(lista)
+    ]
     saida: dict = {
         "consulta": infracao,
         "instancia": instancia,
