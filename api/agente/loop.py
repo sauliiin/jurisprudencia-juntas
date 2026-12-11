@@ -409,6 +409,17 @@ def citacoes_padrao(texto: str) -> str:
     return _CITACAO_LARGA.sub(lambda m: f"[{m.group(1)}]", texto)
 
 
+# Os gpt-oss separam o milhar com espaço fino ("1\u202f056") e o põem antes de "%" e de [n]. O milhar
+# vira ponto, como no resto do site ("1.056"), para a conferência ler 1056 e não "1" e "56".
+_MILHAR_COM_ESPACO = re.compile(r"(?<=\d)[\u202f\u00a0](?=\d{3}(?!\d))")
+_ESPACO_ESPECIAL = re.compile(r"[\u202f\u00a0]")
+
+
+def numeros_padrao(texto: str) -> str:
+    """Milhar com ponto e os espaços especiais (fino, inquebrável) trocados por espaço comum."""
+    return _ESPACO_ESPECIAL.sub(" ", _MILHAR_COM_ESPACO.sub(".", texto))
+
+
 def quando_tentar(espera: float | None) -> str:
     """Quando vale tentar de novo, pela espera que o provedor pediu (retry-after)."""
     if espera is not None and espera > 90:
@@ -529,7 +540,7 @@ def executar_tarefa(
     validas = removidas = 0
     numeros: list[int] = []
     if bruto is not None:
-        texto = citacoes_padrao(pergunta.sem_pensamento(bruto))
+        texto = numeros_padrao(citacoes_padrao(pergunta.sem_pensamento(bruto)))
         if ex.cortada and texto:
             texto = sem_trecho_cortado(texto)
             avisos.append(AVISO_CORTADA)

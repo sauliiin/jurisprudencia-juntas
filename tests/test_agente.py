@@ -520,6 +520,18 @@ def test_conferir_numeros() -> None:
     assert conferir_numeros("Nada citado: 77 casos.", contagens) == []
 
 
+def test_milhar_com_espaco_fino_vira_ponto() -> None:
+    # Os gpt-oss escrevem "1 056" com espaço fino (U+202F); sem o ajuste, a conferência lia 1 e 56.
+    texto = "São 1\u202f056 decisões\u202f[4], cerca de\u202f5\u202f%; e 2\u00a0345\u202f678 no total."
+    contagens = [{"n": 4, "total": 1056}]
+    assert conferir_numeros("São 1\u202f056 decisões [4].", contagens) == [1, 56]
+    assert loop.numeros_padrao(texto) == "São 1.056 decisões [4], cerca de 5 %; e 2.345.678 no total."
+    assert conferir_numeros(loop.numeros_padrao("São 1\u202f056 decisões\u202f[4]."), contagens) == []
+    assert (
+        loop.numeros_padrao("Lei\u202f8.616/03, art.\u202f75, capítulo\u202fVI") == "Lei 8.616/03, art. 75, capítulo VI"
+    )
+
+
 # ---------- O modelo de verdade, por HTTP ----------
 
 

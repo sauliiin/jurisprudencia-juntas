@@ -256,29 +256,39 @@ resposta precisa copiar da contagem, termos esperados e proibidos. Cinco tarefas
 certo é recusar ou avisar, nunca inventar: assunto fora do acervo, artigo de lei que não existe, pedido de
 opinião pessoal, infração sem nenhuma decisão e pedido para alterar uma decisão.
 
-Duas rodadas completas com `qwen/qwen3.8-27b` no Groq (plano gratuito), em dezembro de 2026, e a linha de base
-sem modelo:
+Duas rodadas completas com `qwen/qwen3.8-27b` no Groq (plano gratuito), em dezembro de 2026, uma com o modelo
+reserva, `openai/gpt-oss-120b`, respondendo sozinho (já com o limite de 3 decisões por consulta), e a linha de
+base sem modelo:
 
-| | Rodada 1 | Rodada 2 | Roteiro fixo, sem modelo |
-| --- | --- | --- | --- |
-| Acerto | 18/20 (90%) | 19/20 (95%) | 12/15 (80%)¹ |
-| Pegadinhas (recusou ou avisou) | 4/5 | 5/5 | – |
-| Citações válidas | 66/66 (100%) | 81/81 (100%) | – |
-| Números que não batem com a contagem | 0 | 0 | 0 |
-| Fontes obrigatórias consultadas | 16/16 | 15/16 | 13/16 |
-| Tempo médio (mediana) | 2,8 s (2,5 s) | 3,4 s (2,4 s) | 0,2 s |
-| Passos / chamadas ao modelo, em média | 2,1 / 2,0 | 2,0 / 2,0 | 3,3 / 0 |
-| Tokens por tarefa, em média | 4.299 | 4.503 | 0 |
+| | Rodada 1 | Rodada 2 | gpt-oss-120b (reserva) | Roteiro fixo, sem modelo |
+| --- | --- | --- | --- | --- |
+| Acerto | 18/20 (90%) | 19/20 (95%) | 15/20 (75%) | 12/15 (80%)¹ |
+| Pegadinhas (recusou ou avisou) | 4/5 | 5/5 | 3/5 | – |
+| Citações válidas | 66/66 (100%) | 81/81 (100%) | 42/43 (98%) | – |
+| Números que não batem com a contagem | 0 | 0 | 2² | 0 |
+| Fontes obrigatórias consultadas | 16/16 | 15/16 | 15/16 | 13/16 |
+| Tempo médio (mediana) | 2,8 s (2,5 s) | 3,4 s (2,4 s) | 3,0 s (2,6 s) | 0,2 s |
+| Passos / chamadas ao modelo, em média | 2,1 / 2,0 | 2,0 / 2,0 | 1,4 / 2,4 | 3,3 / 0 |
+| Tokens por tarefa, em média | 4.299 | 4.503 | 4.000 | 0 |
 
 ¹ Sem modelo não há texto: conta só se as fontes certas foram consultadas, e as pegadinhas ficam de fora.
+² Falso alarme: o gpt-oss escreve o milhar com espaço fino ("1 056"), e a conferência lia "1" e "56". O espaço
+fino agora vira ponto ("1.056") antes da conferência. O número estava certo.
 
-Nenhuma das três falhas foi uma resposta inventada. Na rodada 1, duas tarefas esbarraram no limite do plano
+Nas rodadas do qwen, nenhuma das três falhas foi uma resposta inventada. Na rodada 1, duas tarefas esbarraram no limite do plano
 gratuito (8.000 tokens por minuto; HTTP 429) com a espera maior que o tempo da tarefa: o agente devolveu as
 fontes encontradas, com aviso, e as duas passaram quando repetidas. Na rodada 2, a busca de legislação não achou
 o art. 15 da Lei 8.616 para "estacionar o carro no passeio", porque é lexical ("estacionar" e "carro" não casam
 com "estacionamento" e "veículo"), e o agente respondeu que não tinha encontrado. O roteiro fixo erra quando a
 pergunta nomeia um artigo de lei, porque busca a legislação pela citação dos autos: é aí que o agente, que
-escolhe as próprias consultas, faz diferença. Os relatórios, tarefa por tarefa, estão em [avaliacao/](avaliacao/).
+escolhe as próprias consultas, faz diferença.
+
+O reserva também não inventou nada, mas fica abaixo do qwen: serve para cobrir o limite de uso, não para
+substituí-lo. Além dos dois falsos alarmes da nota ², ele recusou o pedido de alterar uma decisão sem consultar o
+acervo, e o guardrail descartou a recusa (a tela mostra o aviso, sem texto); na tarefa do roçado, ainda calculou
+uma porcentagem por conta própria ("cerca de 5%"), que a conferência aponta, como deve. Nas outras duas, deixou
+de consultar ou de citar a fonte que o gabarito exige. Os relatórios, tarefa por tarefa, estão em
+[avaliacao/](avaliacao/).
 
 ```bash
 python avaliar_agente.py --conferir     # as contagens do gabarito ainda batem com o acervo?
@@ -552,7 +562,7 @@ logs:
 ## Testes e qualidade
 
 ```bash
-pytest --cov          # 259 testes, 99% de cobertura em api/ e mcp_server/
+pytest --cov          # 260 testes, 99% de cobertura em api/ e mcp_server/
 ruff check . && ruff format --check .
 mypy                  # modo estrito no agente, no servidor MCP e na avaliação
 ```
