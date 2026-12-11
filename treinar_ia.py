@@ -24,7 +24,7 @@ Antes de treinar o modelo final, o script separa 20% das decisões, treina nos
 outros 80% e mede a qualidade nas que ficaram de fora. Os números vão para
 site_data/ia/modelo.json e aparecem na página de instruções.
 
-Legislação (site_data/legislacao.jsonl, dividida em artigos por legislacao.py):
+Legislação (site_data/legislacao.jsonl, dividida em artigos pelo jurisprudencia-extrator):
 cada artigo vigente vai para o mesmo espaço de 128 dimensões, somado à média das
 decisões cujos autos o citam no "dispositivo legal transgredido". Assim um artigo
 fica perto das infrações em que é aplicado, e não só das palavras que contém. Daí
