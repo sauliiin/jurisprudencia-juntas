@@ -1,6 +1,6 @@
 """Legislação municipal dividida em artigos e itens (site_data/legislacao.jsonl), na redação vigente.
 
-O JSONL é o mesmo do site (gerado por preparar_pareceres.py --legislacao): o texto de cada
+O JSONL é o mesmo do site (gerado pelo jurisprudencia-extrator): o texto de cada
 norma, os trechos riscados (redação revogada) e os dispositivos já divididos, com início, fim
 e se foram revogados. Aqui só se lê: o texto vigente é o do dispositivo sem os trechos riscados.
 
