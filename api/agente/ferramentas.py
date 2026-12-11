@@ -150,7 +150,8 @@ class Ferramentas:
         ],
         instancia: Annotated[Instancia, Field(description="Instância da decisão.")] = "todas",
         ano: Annotated[str, Field(pattern=r"^(\d{4})?$", description="Ano da decisão (AAAA); vazio: todos.")] = "",
-        limite: Annotated[int, Field(ge=1, le=8, description="Quantas decisões devolver.")] = 5,
+        # Três bastam como exemplo (a contagem exata vem de contar_resultados) e cabem na cota de tokens.
+        limite: Annotated[int, Field(ge=1, le=3, description="Quantas decisões devolver.")] = 3,
     ) -> dict[str, Any]:
         """Decisões das Juntas com todas as palavras da consulta: as mais relevantes, com resultado, efeito no
         auto, infrações, dispositivos legais dos autos e um trecho, e o total encontrado."""

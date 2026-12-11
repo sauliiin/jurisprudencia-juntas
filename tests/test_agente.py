@@ -346,24 +346,42 @@ def test_limite_de_uso_espera_e_tenta_de_novo(cfg: Settings) -> None:
     assert r["motivo"] == "ok"
 
 
+def test_limite_de_uso_de_novo_depois_da_espera(cfg: Settings) -> None:
+    esperas: list[float] = []
+    curto = ModeloIndisponivel("HTTP 429", status=429, espera=2.0)
+    modelo = ModeloFalso([pede(chamada(*CONTAR)), curto, ModeloIndisponivel("HTTP 429", status=429, espera=12.0)])
+    r = executar_tarefa(TAREFA, cfg, modelo=modelo, dormir=esperas.append)
+    assert esperas == [2.0]
+    assert (r["motivo"], r["resposta"]) == ("modelo_indisponivel", None)
+    # O aviso usa a espera da última falha.
+    assert r["aviso"] == loop.AVISO_LIMITE_USO.format(quando="em cerca de 15 segundos")
+
+
 def test_limite_de_uso_longo_demais_desiste(cfg: Settings) -> None:
     longo = ModeloIndisponivel("HTTP 429", status=429, espera=60.0)
     r = executar_tarefa(TAREFA, cfg, modelo=ModeloFalso([pede(chamada(*CONTAR)), longo]), dormir=pytest.fail)
     assert (r["motivo"], r["resposta"]) == ("modelo_indisponivel", None)
-    assert r["aviso"] == loop.AVISO_SEM_MODELO
+    # Limite de uso: o aviso diz o que houve e quando tentar de novo.
+    assert r["aviso"] == loop.AVISO_LIMITE_USO.format(quando="em cerca de um minuto")
     assert len(r["fontes"]) == 1
 
 
 @pytest.mark.parametrize(
-    "falha",
-    [ModeloIndisponivel("URLError"), ModeloIndisponivel("HTTP 429", status=429, espera=60.0)],
+    ("falha", "aviso"),
+    [
+        (ModeloIndisponivel("URLError"), loop.AVISO_SEM_MODELO),
+        (
+            ModeloIndisponivel("HTTP 429", status=429, espera=60.0),
+            loop.AVISO_LIMITE_USO.format(quando="em cerca de um minuto"),
+        ),
+    ],
     ids=["fora_do_ar", "cota_esgotada"],
 )
-def test_modelo_indisponivel_no_inicio_usa_o_roteiro(cfg: Settings, falha: ModeloIndisponivel) -> None:
+def test_modelo_indisponivel_no_inicio_usa_o_roteiro(cfg: Settings, falha: ModeloIndisponivel, aviso: str) -> None:
     modelo = ModeloFalso([falha])
     r = executar_tarefa(TAREFA, cfg, modelo=modelo, rastro=True, dormir=pytest.fail)
     assert (r["modo"], r["motivo"], r["resposta"]) == ("roteiro", "modelo_indisponivel", None)
-    assert r["aviso"] == loop.AVISO_SEM_MODELO
+    assert r["aviso"] == aviso
     # Uma chamada só: o roteiro não pede ao modelo, fora do ar, que escreva a resposta.
     assert r["chamadas_modelo"] == len(modelo.pedidos) == 1
     assert r["rastro"][0]["erro"] == str(falha)
@@ -375,6 +393,105 @@ def test_modelo_indisponivel_no_inicio_usa_o_roteiro(cfg: Settings, falha: Model
     ]
     assert r["contagens"][0]["total"] == 3
     assert {f["tipo"] for f in r["fontes"]} == {"entendimento", "contagem", "decisao"}
+
+
+# ---------- Modelo reserva ----------
+
+
+def _reserva(respostas: list) -> ModeloFalso:
+    modelo = ModeloFalso(respostas)
+    modelo.nome = "modelo-reserva"
+    return modelo
+
+
+def test_reserva_assume_quando_o_modelo_atinge_o_limite(cfg: Settings) -> None:
+    limite = ModeloIndisponivel("HTTP 429", status=429, espera=60.0)
+    primeiro = ModeloFalso([pede(chamada(*CONTAR)), limite])
+    reserva = _reserva([responde("São 3 decisões, 1 sem resultado [1].")])
+    r = executar_tarefa(TAREFA, cfg, modelo=primeiro, reservas=[reserva], rastro=True, dormir=pytest.fail)
+    assert (r["motivo"], r["resposta"], r["aviso"]) == ("ok", "São 3 decisões, 1 sem resultado [1].", None)
+    assert (r["modelo"], r["modelos"]) == ("modelo-reserva", ["modelo-falso", "modelo-reserva"])
+    # O reserva continua a mesma conversa: recebe o pedido de ferramenta e o resultado.
+    assert [m["role"] for m in reserva.pedidos[0]["mensagens"]] == ["system", "user", "assistant", "tool"]
+    modelos = [(p["modelo"], p["erro"]) for p in r["rastro"] if p["tipo"] == "modelo"]
+    assert modelos == [("modelo-falso", None), ("modelo-falso", "HTTP 429"), ("modelo-reserva", None)]
+
+
+def test_reserva_fica_ate_o_fim_da_tarefa(cfg: Settings) -> None:
+    primeiro = ModeloFalso([ModeloIndisponivel("HTTP 503", status=503)])
+    reserva = _reserva([pede(chamada(*CONTAR)), responde("São 3 decisões [1].")])
+    r = executar_tarefa(TAREFA, cfg, modelo=primeiro, reservas=[reserva])
+    assert (r["modo"], r["motivo"], r["modelos"]) == ("agente", "ok", ["modelo-reserva"])
+    assert (len(primeiro.pedidos), len(reserva.pedidos)) == (1, 2)
+
+
+@pytest.mark.parametrize(
+    "falha",
+    [ModeloIndisponivel("URLError"), ModeloIndisponivel("HTTP 401", status=401)],
+    ids=["sem_resposta_do_servidor", "chave_recusada"],
+)
+def test_reserva_so_para_limite_de_uso_ou_erro_no_servidor(cfg: Settings, falha: ModeloIndisponivel) -> None:
+    # Demora ou rede caída já gastaram o tempo da tarefa; 401 é a chave, que o reserva compartilha.
+    reserva = _reserva([responde("nada")])
+    r = executar_tarefa(TAREFA, cfg, modelo=ModeloFalso([falha]), reservas=[reserva])
+    assert (r["modo"], r["motivo"]) == ("roteiro", "modelo_indisponivel")
+    assert reserva.pedidos == []
+
+
+def test_reserva_tambem_no_limite(cfg: Settings) -> None:
+    limite = ModeloIndisponivel("HTTP 429", status=429, espera=12.0)
+    reserva = _reserva([ModeloIndisponivel("HTTP 429", status=429, espera=60.0)])
+    r = executar_tarefa(
+        TAREFA, cfg, modelo=ModeloFalso([pede(chamada(*CONTAR)), limite]), reservas=[reserva], dormir=pytest.fail
+    )
+    assert (r["motivo"], r["resposta"], r["modelos"]) == ("modelo_indisponivel", None, ["modelo-falso"])
+    assert r["aviso"] == loop.AVISO_LIMITE_USO.format(quando="em cerca de um minuto")
+    assert len(r["fontes"]) == 1
+
+
+def test_modelo_http_com_reserva_configurada(cfg: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    modelos: list[str] = []
+
+    def urlopen(req, timeout):
+        corpo = json.loads(req.data)
+        modelos.append(corpo["model"])
+        if corpo["model"] == cfg.llm_modelo:
+            raise _erro_http(429, b"{}", {"retry-after": "30"})
+        return _Resposta(json.dumps(responde(loop.FORA_DO_ACERVO)).encode())
+
+    monkeypatch.setattr(llm.urllib.request, "urlopen", urlopen)
+    com_chave = cfg.model_copy(update={"llm_api_key": SecretStr("chave"), "agente_modelo_reserva": "reserva/x"})
+    r = executar_tarefa("Como pedir divórcio em cartório?", com_chave)
+    assert (modelos, r["modelo"], r["resposta"]) == ([cfg.llm_modelo, "reserva/x"], "reserva/x", loop.FORA_DO_ACERVO)
+
+    modelos.clear()
+    sem_reserva = com_chave.model_copy(update={"agente_modelo_reserva": ""})
+    r = executar_tarefa("Como pedir divórcio em cartório?", sem_reserva)
+    assert (modelos, r["motivo"]) == ([cfg.llm_modelo], "modelo_indisponivel")
+
+
+# ---------- Formatos de citação e avisos ----------
+
+
+def test_citacoes_em_colchetes_largos_viram_o_padrao(cfg: Settings) -> None:
+    assert loop.citacoes_padrao("a【1】 b【2, 3】 c【4†L1-L3】 d[5]") == "a[1] b[2, 3] c[4] d[5]"
+    modelo = ModeloFalso([pede(chamada(*CONTAR)), responde("São 3 decisões, 1 sem resultado【1】.")])
+    r = executar_tarefa(TAREFA, cfg, modelo=modelo)
+    assert (r["resposta"], r["aviso"], r["citacoes"]["validas"]) == ("São 3 decisões, 1 sem resultado[1].", None, 1)
+
+
+@pytest.mark.parametrize(
+    ("espera", "quando"),
+    [
+        (None, "em cerca de um minuto"),
+        (2.0, "em cerca de 5 segundos"),
+        (12.0, "em cerca de 15 segundos"),
+        (60.0, "em cerca de um minuto"),
+        (3600.0, "mais tarde"),
+    ],
+)
+def test_quando_tentar_de_novo(espera: float | None, quando: str) -> None:
+    assert loop.quando_tentar(espera) == quando
 
 
 def test_log_do_agente_sem_o_texto_da_tarefa(cfg: Settings, caplog) -> None:

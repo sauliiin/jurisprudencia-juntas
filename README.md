@@ -139,7 +139,7 @@ citando cada fonte. Ele usa quatro ferramentas **somente leitura**, feitas com o
 
 | Ferramenta | O que faz | Reaproveita |
 | --- | --- | --- |
-| `buscar_decisoes(consulta, instancia, ano, limite)` | Decisões, com resultado, efeito no auto e dispositivos citados | a busca FTS5 de `/api/search` |
+| `buscar_decisoes(consulta, instancia, ano, limite)` | Até 3 decisões, com resultado, efeito no auto e dispositivos citados | a busca FTS5 de `/api/search` |
 | `buscar_entendimento(consulta)` | Até 3 tópicos do Entendimento das Juntas | o BM25 do Pergunte ao Entendimento |
 | `buscar_legislacao(consulta, norma, artigo)` | Artigos vigentes, por tema, por norma e artigo ou pela citação do auto ("LEI 9725/09 - ART. 8º") | o JSONL da página de legislação |
 | `contar_resultados(infracao, instancia)` | Contagem **exata**, nos dados, por resultado e por efeito no auto | o índice público |
@@ -173,8 +173,11 @@ flowchart TD
    (a contagem sugere as infrações parecidas); se uma decisão cita "LEI 8616/03 - ART. 15", busca o artigo.
 4. **Limites, impostos pelo código:** até 6 chamadas de ferramenta e 24 segundos por tarefa (o Lambda corta em
    29). Perto do limite, o pedido vai com `tool_choice: none` e o modelo tem de responder com o que já tem, com
-   aviso. Erros passageiros têm uma nova tentativa: limite de uso (HTTP 429, se a espera pedida couber no tempo)
-   e chamada de ferramenta malformada (`tool_use_failed`).
+   aviso. Limite de uso (HTTP 429) ou erro no servidor (5xx): o **modelo reserva**
+   (`JURIS_AGENTE_MODELO_RESERVA`, padrão `openai/gpt-oss-120b`, que no Groq tem cota própria) assume a mesma
+   conversa e segue até o fim da tarefa. Depois, uma nova tentativa nos erros passageiros: limite de uso (se a
+   espera pedida couber no tempo) e chamada de ferramenta malformada (`tool_use_failed`). Se nenhum modelo
+   responder, o aviso diz que o limite de uso foi atingido e quando tentar de novo.
 5. **Plano B:** sem chave, com o serviço fora do ar (ou a cota esgotada) já na primeira chamada, ou se o
    provedor recusar `tools`, entra um roteiro fixo (Entendimento, infração mais próxima, contagem, decisões e a
    legislação citada nos autos). Se a falha vem no meio da tarefa, voltam as fontes já encontradas. Quem
@@ -183,7 +186,7 @@ flowchart TD
 **Guardrails no código, não só no prompt:**
 
 - só se cita o que veio de uma ferramenta: o número [n] que não corresponde a uma fonte consultada sai da
-  resposta, com aviso;
+  resposta, com aviso (citações em outro formato, como o 【1】 dos modelos gpt-oss, viram [1] antes de conferir);
 - números de decisões saem de `contar_resultados`, feita nos dados, nunca do modelo; nas frases que citam uma
   contagem, cada número é conferido, e o que não bater é apontado no aviso;
 - resposta que não se apoia em nenhuma consulta é descartada, a não ser a recusa ("Não encontrei no acervo base
@@ -208,14 +211,16 @@ curl -X POST http://localhost:8000/api/agente -H 'Content-Type: application/json
   -d '{"tarefa": "Como as Juntas julgam autos por obra sem alvará de construção?", "rastro": true}'
 ```
 
-A resposta traz `resposta` (com as citações conferidas), `aviso`, `modo` (`agente` ou `roteiro`), `motivo`
+A resposta traz `resposta` (com as citações conferidas), `aviso`, `modelo` e `modelos` (quem respondeu; dois
+quando o reserva assumiu), `modo` (`agente` ou `roteiro`), `motivo`
 (`ok`, `limite_passos`, `limite_tempo`...), `fontes` (cada uma com link e `citada`), `contagens` (estruturadas),
 `citacoes` (válidas, removidas, números não conferidos) e, com `rastro: true`, cada passo: chamadas ao modelo
 (tempo, tokens, ferramentas pedidas) e ferramentas (argumentos, nº de resultados, tempo, erro).
 
 **Na AWS:** a rota tem limite próprio no API Gateway (1 tarefa/s, picos de 2) e passa pelo CloudFront sem
-cache. O modelo do agente pode ser outro, por `JURIS_AGENTE_MODELO`; ele precisa aceitar tool calling. No
-Groq, aceitam `qwen/qwen3.8-27b` (o padrão), `openai/gpt-oss-120b` e `openai/gpt-oss-20b`.
+cache. O modelo do agente pode ser outro, por `JURIS_AGENTE_MODELO`; ele precisa aceitar tool calling. No Groq,
+aceitam `qwen/qwen3.8-27b` (o padrão) e `openai/gpt-oss-120b` (o reserva). O `openai/gpt-oss-20b` também aceita,
+mas num teste com a tarefa do passeio pediu ferramenta com argumento inválido e não chegou à resposta.
 
 ### Servidor MCP
 
@@ -490,6 +495,7 @@ Variáveis de ambiente com prefixo `JURIS_` (padrões para rodar local em [api/c
 | `JURIS_LLM_TIMEOUT` / `JURIS_LLM_MAX_CHARS` | `12` / `6000` | Espera pelo modelo (s) e texto enviado por pergunta |
 | `JURIS_LEGISLACAO` | `site_data/legislacao.jsonl` | Legislação dividida em artigos, usada pelo agente |
 | `JURIS_AGENTE_MODELO` | vazio (o de `JURIS_LLM_MODELO`) | Modelo do agente; precisa aceitar tool calling |
+| `JURIS_AGENTE_MODELO_RESERVA` | `openai/gpt-oss-120b` | Assume no HTTP 429 ou 5xx, com a mesma chave; vazio: sem reserva |
 | `JURIS_AGENTE_MAX_PASSOS` | `6` | Chamadas de ferramenta por tarefa (de 1 a 20) |
 | `JURIS_AGENTE_TEMPO` | `24` | Segundos por tarefa, do pedido à resposta |
 | `JURIS_AGENTE_MAX_CHARS` | `6000` | Caracteres de cada resultado de ferramenta enviados ao modelo |
@@ -546,17 +552,17 @@ logs:
 ## Testes e qualidade
 
 ```bash
-pytest --cov          # 245 testes, 99% de cobertura em api/ e mcp_server/
+pytest --cov          # 259 testes, 99% de cobertura em api/ e mcp_server/
 ruff check . && ruff format --check .
 mypy                  # modo estrito no agente, no servidor MCP e na avaliação
 ```
 
-Os testes montam um índice SQLite com decisões fictícias e cobrem cada rota: busca por expressão e por
-palavras, filtros, paginação, limites, erros 400/404/422/503, health check, arquivos, CORS e logs. O agente é
-testado com um modelo falso, que devolve respostas fixas: ferramentas com dados de teste, o loop, limite de
-passos e de tempo, citações e números conferidos, plano B sem chave, nova tentativa após 429, e o servidor MCP
-por stdio, de ponta a ponta. A CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda lint, mypy, testes
-com cobertura e o build da imagem, sobe o compose e faz um smoke test.
+Os testes montam um índice SQLite com decisões fictícias e cobrem cada rota: busca por expressão e por palavras,
+filtros, paginação, limites, erros 400/404/422/503, health check, arquivos, CORS e logs. O agente é testado com
+um modelo falso, que devolve respostas fixas: ferramentas com dados de teste, o loop, limite de passos e de
+tempo, citações e números conferidos, plano B sem chave, modelo reserva e nova tentativa após 429, e o servidor
+MCP por stdio, de ponta a ponta. A CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda lint, mypy,
+testes com cobertura e o build da imagem, sobe o compose e faz um smoke test.
 
 ## Privacidade
 

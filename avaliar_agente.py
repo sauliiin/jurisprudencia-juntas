@@ -222,6 +222,7 @@ def _compacto(tarefa: Tarefa, r: Resultado, avaliacao: dict[str, Any], tokens: i
         "resposta": r.get("resposta"),
         "aviso": r.get("aviso"),
         "modelo": r.get("modelo"),
+        "modelos": r.get("modelos") or [],
         "modo": r.get("modo"),
         "motivo": r.get("motivo"),
         "passos": r.get("passos", 0),
@@ -316,6 +317,8 @@ def metricas(avaliadas: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "tokens_medio": round(statistics.fmean(tokens)) if tokens else None,
         "modos": dict(Counter(a["modo"] or "erro" for a in avaliadas)),
         "motivos": dict(Counter(a["motivo"] or "erro" for a in avaliadas)),
+        # Quem respondeu: um modelo, ou "a -> b" quando o reserva assumiu no meio da tarefa.
+        "modelos": dict(Counter(" -> ".join(a.get("modelos") or []) or "nenhum" for a in avaliadas)),
     }
 
 
@@ -339,6 +342,7 @@ def texto_das_metricas(m: dict[str, Any]) -> str:
         f"  {'Tokens por tarefa (média)':<34} {m['tokens_medio']}",
         f"  {'Modos':<34} {m['modos']}",
         f"  {'Motivos':<34} {m['motivos']}",
+        f"  {'Modelos que responderam':<34} {m.get('modelos', {})}",
     ]
     return "\n".join(linhas)
 

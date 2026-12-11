@@ -9,15 +9,20 @@
    vêm dos dados, num campo estruturado; resposta sem nenhuma fonte e que não seja recusa é
    descartada.
 
-Sem chave, ou se o provedor recusar `tools`, entra o roteiro fixo: o código escolhe as
-ferramentas (Entendimento, infração mais próxima, contagem, decisões, legislação) e o modelo,
-se houver, só escreve a resposta a partir das fontes. Quem pergunta nunca fica sem nada.
+Se o modelo atinge o limite de uso (HTTP 429) ou falha no servidor (5xx), o modelo reserva
+(`agente_modelo_reserva`, com cota própria) assume a mesma conversa até o fim da tarefa.
+
+Sem chave, com o modelo indisponível já na primeira chamada, ou se o provedor recusar `tools`,
+entra o roteiro fixo: o código escolhe as ferramentas (Entendimento, infração mais próxima,
+contagem, decisões, legislação) e o modelo, se houver, só escreve a resposta a partir das fontes.
+Quem pergunta nunca fica sem nada.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import time
 from collections.abc import Callable
@@ -46,6 +51,10 @@ AVISO_LIMITE_PASSOS: Final = "O agente chegou ao limite de consultas: a resposta
 AVISO_LIMITE_TEMPO: Final = "O tempo acabou antes de o agente terminar: a resposta usa só o que foi encontrado até ali."
 AVISO_SEM_MODELO: Final = (
     "A resposta escrita pela IA não está disponível agora. Abaixo, o que as ferramentas encontraram no acervo."
+)
+AVISO_LIMITE_USO: Final = (
+    "O serviço de IA atingiu o limite de uso, e a resposta escrita não veio. Abaixo, o que as ferramentas "
+    "encontraram no acervo; tente de novo {quando}."
 )
 AVISO_SEM_CITACAO: Final = "A resposta não citou as fontes consultadas: confira o texto delas abaixo."
 AVISO_CITACAO_REMOVIDA: Final = "Citações que não correspondiam a nenhuma fonte consultada foram retiradas."
@@ -148,6 +157,7 @@ class Passo:
     nota: str | None = None
     pedidas: list[str] | None = None
     tokens: int | None = None
+    modelo: str | None = None
 
 
 @dataclass
@@ -159,6 +169,7 @@ class Execucao:
     modelo: Modelo | None
     relogio: Callable[[], float]
     dormir: Callable[[float], None] = time.sleep
+    reservas: list[Modelo] = field(default_factory=list)  # assumem, na ordem, se o modelo atual não responder
     ferramentas: Ferramentas = field(init=False)
     inicio: float = field(init=False)
     rastro: list[Passo] = field(default_factory=list)
@@ -168,6 +179,8 @@ class Execucao:
     motivo: Motivo = "ok"
     modo: Literal["agente", "roteiro"] = "agente"
     cortada: bool = False  # a última resposta do modelo parou no max_tokens
+    respondeu: list[str] = field(default_factory=list)  # modelos que responderam, na ordem
+    falha: ModeloIndisponivel | None = None  # a última falha do modelo que ficou sem nova tentativa
 
     def __post_init__(self) -> None:
         self.ferramentas = Ferramentas(self.settings)
@@ -197,17 +210,39 @@ class Execucao:
         return obs
 
     def chamar(self, mensagens: list[dict[str, Any]], *, com_ferramentas: bool, forcar: bool) -> dict[str, Any]:
-        """Chama o modelo, com uma nova tentativa em dois casos passageiros: limite de uso (HTTP 429, depois
-        da espera que o provedor pede) e chamada de ferramenta malformada ("tool_use_failed")."""
+        """Chama o modelo (ou o reserva, se o atual não responder), com uma nova tentativa em dois casos
+        passageiros: limite de uso (HTTP 429, depois da espera que o provedor pede) e chamada de ferramenta
+        malformada ("tool_use_failed")."""
         try:
-            return self._chamar(mensagens, com_ferramentas=com_ferramentas, forcar=forcar)
+            return self._chamar_ou_reserva(mensagens, com_ferramentas=com_ferramentas, forcar=forcar)
         except ModeloIndisponivel as exc:
             espera = exc.espera if exc.status == 429 else 0.0 if exc.codigo == TOOL_USE_FAILED else None
             if espera is None or espera + RESERVA_RESPOSTA > self.restante():
+                self.falha = exc
                 raise
             if espera:
                 self.dormir(espera)
-            return self._chamar(mensagens, com_ferramentas=com_ferramentas, forcar=forcar)
+            try:
+                return self._chamar_ou_reserva(mensagens, com_ferramentas=com_ferramentas, forcar=forcar)
+            except ModeloIndisponivel as de_novo:
+                self.falha = de_novo
+                raise
+
+    def _chamar_ou_reserva(
+        self, mensagens: list[dict[str, Any]], *, com_ferramentas: bool, forcar: bool
+    ) -> dict[str, Any]:
+        """Limite de uso (HTTP 429) ou erro no servidor (5xx): o próximo modelo reserva assume a mesma
+        conversa e fica até o fim da tarefa (o limite do anterior não volta em segundos)."""
+        while True:
+            try:
+                return self._chamar(mensagens, com_ferramentas=com_ferramentas, forcar=forcar)
+            except ModeloIndisponivel as exc:
+                passageira = exc.status == 429 or (exc.status or 0) >= 500
+                if not (passageira and self.reservas and self.restante() >= TEMPO_MINIMO):
+                    raise
+                assert self.modelo is not None
+                anterior, self.modelo = self.modelo.nome, self.reservas.pop(0)
+                log.warning("agente_reserva", extra={"de": anterior, "para": self.modelo.nome, "erro": str(exc)})
 
     def _chamar(self, mensagens: list[dict[str, Any]], *, com_ferramentas: bool, forcar: bool) -> dict[str, Any]:
         assert self.modelo is not None
@@ -225,6 +260,8 @@ class Execucao:
             msg = llm.mensagem(dados)
             uso = dados.get("usage") or {}
             self.cortada = dados["choices"][0].get("finish_reason") == "length"
+            if not self.respondeu or self.respondeu[-1] != self.modelo.nome:
+                self.respondeu.append(self.modelo.nome)
             return msg
         except ModeloIndisponivel as exc:
             erro = str(exc)
@@ -245,6 +282,7 @@ class Execucao:
                     nota=nota or None,
                     pedidas=pedidas or None,
                     tokens=tokens,
+                    modelo=self.modelo.nome,
                 )
             )
             log.info(
@@ -362,6 +400,24 @@ def _escrever(ex: Execucao) -> str | None:
 
 # ---------- Resposta ----------
 
+# Alguns modelos (os gpt-oss) citam como 【1】 ou 【1†L3】: vira [1], o formato que o resto confere.
+_CITACAO_LARGA = re.compile(r"【\s*(\d+(?:\s*[,;]\s*\d+)*)[^】]*】")
+
+
+def citacoes_padrao(texto: str) -> str:
+    """As citações no formato [n], qualquer que seja o colchete que o modelo usou."""
+    return _CITACAO_LARGA.sub(lambda m: f"[{m.group(1)}]", texto)
+
+
+def quando_tentar(espera: float | None) -> str:
+    """Quando vale tentar de novo, pela espera que o provedor pediu (retry-after)."""
+    if espera is not None and espera > 90:
+        return "mais tarde"
+    if espera is None or espera > 45:
+        return "em cerca de um minuto"
+    return f"em cerca de {max(5, math.ceil(espera / 5) * 5)} segundos"
+
+
 _NUMEROS = re.compile(r"\[(\d+(?:\s*[,;]\s*\d+)*)\]")
 
 
@@ -437,13 +493,21 @@ def executar_tarefa(
     rastro: bool = False,
     relogio: Callable[[], float] = time.monotonic,
     dormir: Callable[[float], None] = time.sleep,
+    reservas: list[Modelo] | None = None,
 ) -> dict[str, Any]:
-    """Executa uma tarefa em português e devolve a resposta com as fontes conferidas (e o rastro, se pedido)."""
+    """Executa uma tarefa em português e devolve a resposta com as fontes conferidas (e o rastro, se pedido).
+
+    Sem `modelo`, usa o endpoint configurado e, como reserva, `agente_modelo_reserva` (com a mesma chave).
+    """
     inicio = time.perf_counter()
     if modelo is None:
         chave = llm.chave_da_api(settings)
-        modelo = ModeloHttp(settings, chave) if chave else None
-    ex = Execucao(tarefa, settings, modelo, relogio, dormir)
+        if chave:
+            modelo = ModeloHttp(settings, chave)
+            nome_reserva = settings.agente_modelo_reserva.strip()
+            if reservas is None and nome_reserva and nome_reserva != modelo.nome:
+                reservas = [ModeloHttp(settings, chave, nome=nome_reserva)]
+    ex = Execucao(tarefa, settings, modelo, relogio, dormir, reservas=list(reservas or []))
 
     bruto: str | None = None
     if modelo is None:
@@ -465,7 +529,7 @@ def executar_tarefa(
     validas = removidas = 0
     numeros: list[int] = []
     if bruto is not None:
-        texto = pergunta.sem_pensamento(bruto)
+        texto = citacoes_padrao(pergunta.sem_pensamento(bruto))
         if ex.cortada and texto:
             texto = sem_trecho_cortado(texto)
             avisos.append(AVISO_CORTADA)
@@ -488,7 +552,10 @@ def executar_tarefa(
     elif ex.motivo == "limite_tempo":
         avisos.insert(0, AVISO_LIMITE_TEMPO)
     if resposta is None and AVISO_SEM_FONTE not in avisos:
-        avisos.append(AVISO_SEM_MODELO)
+        if ex.falha is not None and ex.falha.status == 429:
+            avisos.append(AVISO_LIMITE_USO.format(quando=quando_tentar(ex.falha.espera)))
+        else:
+            avisos.append(AVISO_SEM_MODELO)
 
     citadas = set(_numeros(resposta or ""))
     duracao = round((time.perf_counter() - inicio) * 1000, 1)
@@ -501,6 +568,7 @@ def executar_tarefa(
             "motivo": ex.motivo,
             "passos": ex.passos,
             "chamadas_modelo": ex.chamadas_modelo,
+            "modelos": ex.respondeu,
             "fontes": len(fontes),
             "citacoes_validas": validas,
             "citacoes_removidas": removidas,
@@ -513,7 +581,13 @@ def executar_tarefa(
         "tarefa": tarefa,
         "resposta": resposta,
         "aviso": " ".join(avisos) or None,
-        "modelo": modelo.nome if modelo is not None and ex.chamadas_modelo else None,
+        # O modelo que respondeu por último (o reserva, se assumiu); chamado sem responder, o configurado.
+        "modelo": ex.respondeu[-1]
+        if ex.respondeu
+        else modelo.nome
+        if modelo is not None and ex.chamadas_modelo
+        else None,
+        "modelos": ex.respondeu,
         "modo": ex.modo,
         "motivo": ex.motivo,
         "passos": ex.passos,
