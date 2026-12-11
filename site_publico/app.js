@@ -413,10 +413,14 @@ function pedeExpressao(query) {
   return /\d/.test(query);
 }
 
-function fillYearFilter(records) {
+// As decisões do acervo começam em 2020; as poucas datas anteriores são exceções.
+const ANO_INICIAL = 2020;
+
+// Preenchido no início, nos dois modos (API e estático): o filtro não depende do acervo em memória.
+function fillYearFilter() {
   const currentYear = new Date().getFullYear();
   const years = [];
-  for (let year = currentYear; year >= 2022; year -= 1) {
+  for (let year = currentYear; year >= ANO_INICIAL; year -= 1) {
     years.push(String(year));
   }
   els.year.innerHTML = '<option value="">Todos</option>' + years.map((year) => `<option value="${year}">${year}</option>`).join("");
@@ -526,7 +530,6 @@ async function loadStaticData() {
   }
   state.records = records;
   state.loadingData = false;
-  fillYearFilter(records);
   const autos = records.reduce((sum, record) => sum + (record.autos?.length || 0), 0);
   atualizarNumeros(records.length, autos);
 }
@@ -561,6 +564,7 @@ function autoHref(chave) {
 }
 
 async function init() {
+  fillYearFilter();
   // O manifesto dos autos só serve aos links do detalhe: baixa em paralelo, sem segurar a busca.
   loadAutosManifest().then(() => {
     if (state.selected) els.autos.innerHTML = renderAutos(state.selected.autos || []);
