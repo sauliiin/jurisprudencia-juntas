@@ -8,9 +8,10 @@
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
 > **English summary.** Search engine for ~12,000 administrative decisions from Belo Horizonte's
-> tax and inspection appeal boards. A concurrent Python pipeline (three stages linked by queues)
-> collects decisions from Google Drive, extracts text from PDF/DOCX/Google Docs, enriches them with
-> data from the city's inspection system and builds a SQLite FTS5 index. Personal data is masked
+> tax and inspection appeal boards. A concurrent Python pipeline (three stages linked by queues, in its
+> own repository, [jurisprudencia-extrator](https://github.com/sauliiin/jurisprudencia-extrator)) collects decisions from Google Drive, extracts text
+> from PDF/DOCX/Google Docs and enriches them with data from the city's inspection system; this repository
+> builds a SQLite FTS5 index from its output. Personal data is masked
 > before publication. A **FastAPI** service (typed responses, validation, structured logs, health
 > check, Docker) serves search, and a dependency-free web front end runs a **neural model trained
 > from scratch in the browser** for semantic search and similar cases (86% infraction accuracy,
@@ -33,7 +34,8 @@ As decisões das Juntas Integradas de Julgamento Fiscal de Belo Horizonte ficava
 do Google Drive, em PDF, Word e Google Docs, sem busca pelo conteúdo e sem os dados do auto de infração,
 que estão em outro sistema (SIF). Este projeto junta tudo num buscador:
 
-- um **pipeline em Python** baixa e lê cada decisão, cruza com os autos do SIF e monta o índice;
+- um **pipeline em Python**, em repositório próprio ([jurisprudencia-extrator](https://github.com/sauliiin/jurisprudencia-extrator)), baixa e lê cada
+  decisão, cruza com os autos do SIF e monta o índice;
 - o acervo é **publicado com os dados pessoais mascarados**;
 - uma **API em FastAPI** faz a busca textual (SQLite FTS5, ranking BM25);
 - o **site** busca por expressão, por palavras ou por significado, com uma **IA treinada do zero**
@@ -285,7 +287,7 @@ JURIS_LLM_API_KEY=SUA_CHAVE python avaliar_agente.py --saida avaliacao/resultado
 
 ```mermaid
 flowchart LR
-    subgraph pipeline["Pipeline (Python, 3 estágios com filas)"]
+    subgraph pipeline["jurisprudencia-extrator (Python, 3 estágios com filas)"]
         drive[(Google Drive)] --> idx[Index workers]
         idx -- download_queue --> dl[Download workers]
         dl -- organize_queue --> org[Organize workers]
@@ -303,7 +305,7 @@ flowchart LR
     ia --> site
 ```
 
-- **Pipeline** ([docs/pipeline.md](docs/pipeline.md)): três estágios em paralelo desde o início, retry com
+- **Pipeline** ([jurisprudencia-extrator](https://github.com/sauliiin/jurisprudencia-extrator)): três estágios em paralelo desde o início, retry com
   backoff nas falhas de rede, sincronização incremental pelo `modifiedTime` do Drive e retomada por um
   marco versionado.
 - **Índice público:** a API nunca abre o índice privado do pipeline; lê um SQLite gerado do JSONL já
@@ -573,7 +575,7 @@ O acervo é público, mas as pessoas autuadas não precisam ser:
   instância, ano, norma, artigo), que não identificam ninguém; o texto livre (a tarefa, a `consulta` e a
   `infracao`) vai só como número de caracteres. O rastro completo, com os argumentos, aparece só na resposta a
   quem o pediu, e não é guardado. Como em `/api/perguntar`, a tarefa vai ao serviço de IA;
-- [scripts/verificar_acervo_publico.py](scripts/verificar_acervo_publico.py) confere o que foi publicado.
+- o `scripts/verificar_acervo_publico.py` do [extrator](https://github.com/sauliiin/jurisprudencia-extrator) confere o que vai ser publicado.
 
 Limites conhecidos: nomes de terceiros (requerentes, procuradores, fiscais) e números de CPF/CNPJ citados no
 texto não são mascarados, e o botão "Abrir documento" leva ao arquivo original no Google Drive.
@@ -599,16 +601,14 @@ infra/aws/            infraestrutura como código (CloudFormation/SAM) e build d
 tests/                testes da API (pytest)
 site_publico/         site: busca, detalhe, páginas Sobre e IA, pareceres, legislação, Pergunte e Agente
 site_data/            acervo público (JSONL) e modelo da IA (versionados)
-docs/                 documentação do pipeline, capturas de tela e fonte da imagem de compartilhamento
-baixar_e_organizar_por_ato.py   pipeline de 3 estágios (Drive → texto → SIF → lei/ato)
-preparar_acervo_publico.py      índice privado e exportação do JSONL mascarado
-preparar_pareceres.py, legislacao.py   acervos de pareceres e legislação
+docs/                 site e IA (site.md), AWS, capturas de tela e fonte da imagem de compartilhamento
 treinar_ia.py         treino da IA do site
-atualizar_tudo.sh     atualização completa: pipeline, IA, índice público e publicação
+atualizar_tudo.sh     atualização completa: extrator, IA, índice público e publicação
 ```
 
-O pipeline (credenciais do Google, `.env` com o acesso ao SIF, opções e saídas) está documentado em
-[docs/pipeline.md](docs/pipeline.md). O acervo também alimenta o JurisAI, projeto de RAG e agentes em
+O pipeline que monta o acervo (Google Drive, leitura dos arquivos, autos de infração e máscara do autuado)
+fica em [jurisprudencia-extrator](https://github.com/sauliiin/jurisprudencia-extrator). O site, a IA do navegador e a atualização completa estão em
+[docs/site.md](docs/site.md). O acervo também alimenta o JurisAI, projeto de RAG e agentes em
 desenvolvimento.
 
 ## Licença

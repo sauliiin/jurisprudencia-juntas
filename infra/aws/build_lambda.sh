@@ -13,7 +13,7 @@ cp -r api build/lambda/
 cp indice_publico.db build/lambda/
 # Tópicos do Entendimento: gerados por python -m api.entendimento e versionados em site_data/.
 cp site_data/entendimento.json build/lambda/
-# Legislação: o mesmo JSONL do site (artigos, trechos riscados), gerado por preparar_pareceres.py.
+# Legislação: o mesmo JSONL do site (artigos, trechos riscados), gerado pelo jurisprudencia-extrator.
 cp site_data/legislacao.jsonl build/lambda/
 find build/lambda -name "__pycache__" -type d -prune -exec rm -rf {} +
 du -sh build/lambda

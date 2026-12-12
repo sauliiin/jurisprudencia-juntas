@@ -241,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
         "--arquivos-de",
         type=Path,
         default=None,
-        help="indice_busca.db do pipeline: só para ler o caminho relativo dos originais.",
+        help="indice_busca.db do extrator: só para ler o caminho relativo dos originais.",
     )
     args = parser.parse_args(argv)
 

@@ -46,7 +46,7 @@ services:
     volumes:
       - ./site_data:/dados/site_data:ro
       - indice:/indice:ro
-      # - ./votos_brutos:/dados/arquivos:ro
+      # - ../jurisprudencia-extrator/votos_brutos:/dados/arquivos:ro
     read_only: true
     tmpfs:
       - /tmp
