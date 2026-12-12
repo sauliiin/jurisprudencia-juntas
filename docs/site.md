@@ -27,6 +27,10 @@ O site permite:
 - busca por expressão, padrão nos Pareceres;
 - busca por palavras, exigindo que todas estejam no documento;
 - destaque amarelo dos termos encontrados na prévia textual;
+- filtro por resultado (Deferido, que inclui o parcialmente deferido; Indeferido; Não conhecido,
+  que inclui o extinto; Diligência), pelo mesmo resultado da etiqueta: o do nome do arquivo ou,
+  se ele não diz, o lido do dispositivo. Na API, `/api/search?resultado=` usa a coluna
+  `grupo_resultado` do índice, montada pela mesma regra (`api/services/resultados.py`);
 - filtro por instância;
 - filtro por mês/ano sem reindexar, usando busca oculta por expressões como
   `maio de 2025`;

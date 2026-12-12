@@ -21,6 +21,8 @@ import time
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
+from api.services.resultados import grupo, resultado_exibido
+
 SCHEMA = """
 CREATE TABLE votos (
     file_id               TEXT PRIMARY KEY,
@@ -32,10 +34,12 @@ CREATE TABLE votos (
     texto                 TEXT,
     data                  TEXT,
     resultado             TEXT,
+    grupo_resultado       TEXT,
     drive_file_id_publico TEXT,
     arquivo               TEXT
 );
 CREATE INDEX votos_data ON votos (data DESC);
+CREATE INDEX votos_grupo_resultado ON votos (grupo_resultado);
 CREATE TABLE autos (
     voto_file_id                    TEXT NOT NULL,
     numero                          TEXT NOT NULL,
@@ -170,7 +174,7 @@ def gerar_indice(
             for auto in autos:
                 auto.pop("autuado", None)
             con.execute(
-                "INSERT INTO votos VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO votos VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     file_id,
                     registro.get("nome_arquivo") or file_id,
@@ -181,6 +185,8 @@ def gerar_indice(
                     registro.get("texto") or "",
                     data_da_decisao(registro.get("texto") or ""),
                     resultados.get(file_id),
+                    # O grupo do filtro "Resultado" segue a etiqueta do site (nome do arquivo primeiro).
+                    grupo(resultado_exibido(registro.get("nome_arquivo"), resultados.get(file_id))),
                     registro.get("drive_file_id_publico"),
                     arquivos.get(file_id),
                 ),

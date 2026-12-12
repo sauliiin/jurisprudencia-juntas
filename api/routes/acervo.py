@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 
 from api.config import Settings, get_settings
 from api.db import Db
-from api.schemas import Erro, Instancia, Mes, ModoBusca, Ordem, ResultadoBusca, Stats, Voto
+from api.schemas import Erro, GrupoResultado, Instancia, Mes, ModoBusca, Ordem, ResultadoBusca, Stats, Voto
 from api.services import busca
 
 router = APIRouter(prefix="/api", tags=["acervo"])
@@ -28,6 +28,13 @@ def search(
     db: Db,
     settings: Annotated[Settings, Depends(get_settings)],
     q: Annotated[str, Query(max_length=500, description="Texto da busca.")] = "",
+    resultado: Annotated[
+        GrupoResultado,
+        Query(
+            description="Resultado: deferido (inclui o parcial), indeferido, nao_conhecido (inclui o extinto) "
+            "ou diligencia."
+        ),
+    ] = "todos",
     instancia: Annotated[Instancia, Query(description="Instância da decisão.")] = "todas",
     modo: Annotated[ModoBusca, Query(description="phrase: expressão exata; words: todas as palavras.")] = "phrase",
     mes: Annotated[Mes, Query(description="Mês da decisão (exige ano).")] = "",
@@ -40,6 +47,7 @@ def search(
 ) -> dict:
     parametros = busca.ParametrosBusca(
         q=q,
+        resultado=resultado,
         instancia=instancia,
         modo=modo,
         mes=mes,
