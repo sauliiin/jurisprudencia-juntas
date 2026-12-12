@@ -70,6 +70,13 @@ class Settings(BaseSettings):
         default=None,
         description="Modelo do agente; precisa aceitar tool calling (`tools`). Vazio: o de llm_modelo.",
     )
+    agente_modelo_reserva: str = Field(
+        default="openai/gpt-oss-120b",
+        description=(
+            "Modelo que assume, no mesmo endpoint e com a mesma chave, quando o do agente atinge o limite de uso "
+            "(HTTP 429) ou falha no servidor (5xx); no Groq, cada modelo tem a sua cota. Vazio: sem reserva."
+        ),
+    )
     agente_max_passos: int = Field(default=6, ge=1, le=20, description="Máximo de chamadas de ferramenta por tarefa.")
     agente_tempo: float = Field(
         default=24.0, gt=0, description="Segundos para uma tarefa inteira (o Lambda corta em 29, o API Gateway em 30)."

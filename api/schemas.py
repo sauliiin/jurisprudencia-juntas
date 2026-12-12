@@ -184,13 +184,17 @@ class PassoAgente(BaseModel):
     nota: str | None = Field(default=None, description="O que o modelo escreveu junto com o pedido de ferramentas.")
     pedidas: list[str] | None = Field(default=None, description="Ferramentas que o modelo pediu nesta chamada.")
     tokens: int | None = None
+    modelo: str | None = Field(default=None, description="Modelo chamado neste passo.")
 
 
 class RespostaAgente(BaseModel):
     tarefa: str
     resposta: str | None = Field(description="Texto final, com as citações [n] já conferidas; null sem IA.")
     aviso: str | None = Field(default=None, description="Limite atingido, IA indisponível, citação retirada...")
-    modelo: str | None = None
+    modelo: str | None = Field(default=None, description="O modelo que respondeu por último.")
+    modelos: list[str] = Field(
+        default_factory=list, description="Modelos que responderam, na ordem; dois quando o reserva assumiu."
+    )
     modo: Literal["agente", "roteiro"] = Field(
         description="agente: o modelo escolheu as ferramentas; roteiro: o código escolheu (sem tool calling)."
     )

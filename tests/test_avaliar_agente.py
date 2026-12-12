@@ -240,6 +240,8 @@ def test_metricas() -> None:
             _avaliada("pegadinha", None, validas=1, fontes=(0, 0, 0)),
         ]
     )
+    m_reserva = av.metricas([{**_avaliada("contagem", True), "modelos": ["a", "b"]}, _avaliada("contagem", True)])
+    assert m_reserva["modelos"] == {"a -> b": 1, "nenhum": 1}
     assert m["acerto"] == {"de": 3, "ok": 2, "pct": 66.7}
     assert m["por_categoria"] == {
         "contagem": {"de": 2, "ok": 1, "pct": 50.0},
@@ -337,6 +339,7 @@ def test_rodar_com_modelo_falso(cfg: Settings) -> None:
     assert saida[3]["motivo"] == "modelo_indisponivel"
     assert saida[0]["tokens"] == 150
     assert saida[0]["passos"] == 1
+    assert saida[0]["modelos"] == ["modelo-falso"]
     assert saida[0]["fontes"] == [
         {"n": 1, "tipo": "contagem", "titulo": saida[0]["fontes"][0]["titulo"], "citada": True}
     ]

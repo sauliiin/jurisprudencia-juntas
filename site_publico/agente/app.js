@@ -183,6 +183,9 @@
   }
 
   function renderizarRastro(passos) {
+    // O nome do modelo só aparece quando o reserva assumiu (mais de um modelo na tarefa).
+    const nomes = passos.filter((p) => p.tipo === "modelo" && p.modelo).map((p) => p.modelo);
+    const variosModelos = new Set(nomes).size > 1;
     rastro.innerHTML = passos
       .map((p) => {
         const tempo = `<span class="rastro-tempo muted">${segundos(p.duracao_ms)}</span>`;
@@ -194,7 +197,8 @@
               ? "não respondeu"
               : "escreveu a resposta";
           const tokens = p.tokens ? ` · ${numero(p.tokens)} tokens` : "";
-          return `<li class="rastro-passo rastro-modelo"><div><span class="rastro-quem">Modelo</span> ${acao}<span class="muted">${tokens}</span>${erro}</div>${tempo}</li>`;
+          const qual = variosModelos && p.modelo ? ` <span class="muted">(${escapar(p.modelo)})</span>` : "";
+          return `<li class="rastro-passo rastro-modelo"><div><span class="rastro-quem">Modelo</span>${qual} ${acao}<span class="muted">${tokens}</span>${erro}</div>${tempo}</li>`;
         }
         const resultados =
           p.resultados === null || p.resultados === undefined
@@ -216,10 +220,15 @@
     if (dados.resposta) mostrar(texto, formatar(dados.resposta, (dados.fontes || []).length));
     const consultas = `${dados.passos} ${dados.passos === 1 ? "consulta" : "consultas"} ao acervo`;
     // Sem resposta, a IA não escreveu nada, mesmo que tenha sido chamada (e falhado).
+    const modelos = dados.modelos || [];
+    const reserva =
+      modelos.length > 1
+        ? `, modelo reserva que assumiu no lugar de ${escapar(modelos[0])}`
+        : ", que escolheu as consultas";
     const quem =
       dados.modo === "agente"
         ? dados.resposta
-          ? `Resposta escrita por IA (${escapar(dados.modelo)}), que escolheu as consultas`
+          ? `Resposta escrita por IA (${escapar(dados.modelo)})${reserva}`
           : `Consultas escolhidas por IA (${escapar(dados.modelo)}), sem resposta escrita`
         : dados.resposta
           ? `Consultas por roteiro fixo; resposta escrita por IA (${escapar(dados.modelo)})`

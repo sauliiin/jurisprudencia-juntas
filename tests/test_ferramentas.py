@@ -47,7 +47,7 @@ def test_definicoes_no_formato_da_openai() -> None:
     decisoes = defs[0]["function"]["parameters"]
     assert decisoes["required"] == ["consulta"]
     assert decisoes["properties"]["instancia"]["enum"] == ["todas", "1a_instancia", "2a_instancia"]
-    assert decisoes["properties"]["limite"]["maximum"] == 8
+    assert (decisoes["properties"]["limite"]["maximum"], decisoes["properties"]["limite"]["default"]) == (3, 3)
     # A descrição é a docstring do método, numa linha.
     assert "\n" not in defs[1]["function"]["description"]
     json.dumps(defs)  # serializável
