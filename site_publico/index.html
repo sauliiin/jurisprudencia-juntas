@@ -116,6 +116,15 @@
             <option value="semantic" selected>Significado (IA)</option>
           </select>
         </label>
+        <label class="filtro"><span class="filtro-rotulo">Resultado</span>
+          <select id="result-filter">
+            <option value="todos">Todos</option>
+            <option value="deferido" title="Inclui o parcialmente deferido">Deferido</option>
+            <option value="indeferido">Indeferido</option>
+            <option value="nao_conhecido" title="Inclui o extinto">Não conhecido</option>
+            <option value="diligencia">Diligência</option>
+          </select>
+        </label>
         <label class="filtro"><span class="filtro-rotulo">Instância</span>
           <select id="instance-filter">
             <option value="todas">Todas</option>
@@ -227,7 +236,7 @@
           <div class="recurso">
             <span class="recurso-icone"><svg class="icon" aria-hidden="true"><use href="assets/icones.svg#busca" /></svg></span>
             <h3>Três modos de busca</h3>
-            <p>Expressão exata, todas as palavras ou significado, com filtros por instância, mês e ano.</p>
+            <p>Expressão exata, todas as palavras ou significado, com filtros por resultado, instância, mês e ano.</p>
           </div>
           <div class="recurso">
             <span class="recurso-icone"><svg class="icon" aria-hidden="true"><use href="assets/icones.svg#camadas" /></svg></span>

@@ -7,6 +7,8 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, StringConstraints
 
 Instancia = Literal["todas", "1a_instancia", "2a_instancia"]
+# Grupos de api/services/resultados.py (GRUPOS): deferido inclui o parcial; nao_conhecido, o extinto.
+GrupoResultado = Literal["todos", "deferido", "indeferido", "nao_conhecido", "diligencia"]
 ModoBusca = Literal["phrase", "words", "any"]
 Ordem = Literal["relevancia", "recentes", "antigas"]
 Mes = Literal[

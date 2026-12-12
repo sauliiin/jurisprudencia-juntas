@@ -15,6 +15,8 @@ ficam "sem resultado"); se passar a classificar, ajuste a coluna da 2ª instânc
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Final
 
 SEM_RESULTADO: Final = "sem resultado"
@@ -63,3 +65,40 @@ def categoria(resultado: str | None) -> str:
 def efeito_no_auto(resultado: str | None, instancia: str) -> str:
     """Efeito da decisão no auto, pela tabela da instância ("não se aplica" se não houver)."""
     return EFEITO_NO_AUTO.get(instancia, _PADRAO).get(categoria(resultado), NAO_SE_APLICA)
+
+
+# Filtro "Resultado" do site e da busca (/api/search?resultado=): quatro grupos. Deferido junta o
+# parcialmente deferido; Não conhecido junta o extinto.
+GRUPOS: Final[dict[str, tuple[str, ...]]] = {
+    "deferido": ("deferido", "parcialmente deferido"),
+    "indeferido": ("indeferido",),
+    "nao_conhecido": ("não conhecido", "extinto"),
+    "diligencia": ("diligência",),
+}
+
+# O resultado que o site mostra na etiqueta: o do nome do arquivo, quando ele diz, senão o lido
+# do dispositivo. Mesma regra de RESULTADOS_NO_NOME em site_publico/app.js (sem acento, minúsculas,
+# \b como no JavaScript); INDEFERIDO antes de DEFERIDO, porque um contém o outro.
+_NO_NOME: Final = (
+    (re.compile(r"\bindeferid[oa]\b", re.ASCII), "indeferido"),
+    (re.compile(r"\bnao conhecid[oa]\b", re.ASCII), "não conhecido"),
+    (re.compile(r"\bdeferid[oa]\b", re.ASCII), "deferido"),
+)
+
+
+def _sem_acento(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", texto) if not unicodedata.combining(c)).lower()
+
+
+def resultado_exibido(nome_arquivo: str | None, resultado: str | None) -> str | None:
+    """O resultado da etiqueta do site: o do nome do arquivo ou, se ele não diz, o do dispositivo."""
+    nome = _sem_acento(nome_arquivo or "")
+    for padrao, valor in _NO_NOME:
+        if padrao.search(nome):
+            return valor
+    return resultado
+
+
+def grupo(resultado: str | None) -> str | None:
+    """O grupo do filtro (deferido, indeferido, nao_conhecido, diligencia) ou None."""
+    return next((nome for nome, membros in GRUPOS.items() if resultado in membros), None)

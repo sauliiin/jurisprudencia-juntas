@@ -52,7 +52,8 @@ que estão em outro sistema (SIF). Este projeto junta tudo num buscador:
 ## Funcionalidades
 
 - **Três modos de busca:** expressão exata, todas as palavras (com prefixo e sem acento) e
-  significado (IA), com filtros por instância, mês e ano.
+  significado (IA), com filtros por resultado, instância, mês e ano. Deferido inclui o
+  parcialmente deferido, e Não conhecido inclui o extinto.
 - **Decisão completa:** texto com os termos destacados, autos com infração, dispositivo legal e local,
   link para o documento original e link direto para compartilhar (`?voto=`).
 - **Casos semelhantes:** as cinco decisões mais parecidas e como cada uma foi julgada.

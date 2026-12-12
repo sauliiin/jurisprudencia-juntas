@@ -7,6 +7,7 @@ const AUTOS_MANIFEST_URL = `${AUTOS_DIR}/manifest.json`;
 const state = {
   mode: "static",
   query: "",
+  resultado: "todos",
   instancia: "todas",
   // Significado (IA) é o padrão; ver modoEfetivo para quando a busca cai em Expressão.
   searchMode: document.querySelector("#search-mode").value,
@@ -39,6 +40,7 @@ const els = {
   stats: document.querySelector("#stats"),
   form: document.querySelector("#search-form"),
   input: document.querySelector("#search-input"),
+  resultado: document.querySelector("#result-filter"),
   instance: document.querySelector("#instance-filter"),
   searchMode: document.querySelector("#search-mode"),
   month: document.querySelector("#month-filter"),
@@ -165,6 +167,33 @@ function resultadoDe(record) {
   return record.resultado || state.iaResultados?.get(record.file_id) || "";
 }
 
+// Filtro "Resultado": Deferido inclui o parcialmente deferido; Não conhecido, o extinto.
+// Usa o mesmo resultado da etiqueta; na API, a coluna grupo_resultado segue a mesma regra
+// (api/services/resultados.py).
+const GRUPO_DO_RESULTADO = {
+  deferido: "deferido",
+  "parcialmente deferido": "deferido",
+  indeferido: "indeferido",
+  "não conhecido": "nao_conhecido",
+  extinto: "nao_conhecido",
+  diligência: "diligencia",
+};
+
+function resultadoConfere(record) {
+  return state.resultado === "todos" || GRUPO_DO_RESULTADO[resultadoDe(record)] === state.resultado;
+}
+
+// No modo estático o resultado lido pela IA vem de resultados.bin; o filtro precisa dele antes
+// de filtrar (sem o arquivo, vale só o resultado do nome).
+async function garantirResultadosIA() {
+  if (state.resultado === "todos" || state.iaResultados) return;
+  try {
+    state.iaResultados = await IA.resultados();
+  } catch {
+    // Segue com o resultado do nome do arquivo.
+  }
+}
+
 function etiquetaHtml(record) {
   const etiqueta = ETIQUETAS[resultadoDe(record)];
   return etiqueta ? `<span class="tag ${etiqueta[1]}">${etiqueta[0]}</span>` : "";
@@ -255,6 +284,7 @@ function atualizarHome() {
     state.query ||
       state.month ||
       state.year ||
+      state.resultado !== "todos" ||
       state.instancia !== "todas" ||
       state.ordem !== "relevancia" ||
       state.selected
@@ -587,6 +617,7 @@ async function init() {
 function searchUrl(fetchOffset) {
   const params = new URLSearchParams({
     q: state.query,
+    resultado: state.resultado,
     instancia: state.instancia,
     modo: state.searchMode,
     mes: state.month,
@@ -620,6 +651,7 @@ async function runSearch({ append = false, keepOffset = false } = {}) {
     semantic = false;
     state.iaRecurso = "numero";
   }
+  if (state.mode === "static") await garantirResultadosIA();
   if (semantic) {
     await loadStaticData();
     semanticFiltered = await semanticEntries();
@@ -652,6 +684,7 @@ async function runSearch({ append = false, keepOffset = false } = {}) {
     const filtered = ordenarPorData(
       state.records
         .filter((record) => state.instancia === "todas" || record.instancia === state.instancia)
+        .filter(resultadoConfere)
         .map((record) => ({ record, score: scoreRecord(record, terms, phrase) }))
         .filter((entry) => entry.score > 0)
         .sort((a, b) => b.score - a.score || a.record.nome_arquivo.localeCompare(b.record.nome_arquivo, "pt-BR"))
@@ -680,6 +713,7 @@ async function semanticEntries() {
     const record = state.byId.get(ids[i]);
     if (!record || similaridades[i] <= 0) continue;
     if (state.instancia !== "todas" && record.instancia !== state.instancia) continue;
+    if (!resultadoConfere(record)) continue;
     if (!dateFilterMatches(record)) continue;
     entries.push({ record, score: similaridades[i] });
   }
@@ -997,6 +1031,7 @@ function renderPreview() {
 els.form.addEventListener("submit", (event) => {
   event.preventDefault();
   state.query = els.input.value.trim();
+  state.resultado = els.resultado.value;
   state.instancia = els.instance.value;
   state.searchMode = els.searchMode.value;
   state.month = els.month.value;
@@ -1011,6 +1046,11 @@ els.input.addEventListener(
     runSearch();
   }, 300)
 );
+
+els.resultado.addEventListener("change", () => {
+  state.resultado = els.resultado.value;
+  runSearch();
+});
 
 els.instance.addEventListener("change", () => {
   state.instancia = els.instance.value;

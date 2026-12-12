@@ -22,6 +22,7 @@ class ConsultaInvalida(ValueError):
 @dataclass(frozen=True)
 class ParametrosBusca:
     q: str = ""
+    resultado: str = "todos"
     instancia: str = "todas"
     modo: str = "phrase"
     mes: str = ""
@@ -109,10 +110,14 @@ def buscar(con: sqlite3.Connection, p: ParametrosBusca) -> dict:
     ordem="recentes" ou "antigas" ordena pela data da decisão em vez da relevância.
     """
     por_data = _POR_DATA.get(p.ordem)
-    where_instancia = ""
+    where_filtros = ""
+    filtro: list[str] = []
+    if p.resultado in resultados.GRUPOS:
+        where_filtros += " AND v.grupo_resultado = ?"
+        filtro.append(p.resultado)
     if p.instancia in {"1a_instancia", "2a_instancia"}:
-        where_instancia = " AND v.instancia = ?"
-    filtro = [p.instancia] if where_instancia else []
+        where_filtros += " AND v.instancia = ?"
+        filtro.append(p.instancia)
 
     query = p.q.strip()
     date_match = date_fts_query(p.mes.strip(), p.ano.strip())
@@ -126,7 +131,7 @@ def buscar(con: sqlite3.Connection, p: ParametrosBusca) -> dict:
                 return {"items": [], "total": 0, "limit": p.limit, "offset": p.offset}
             total = con.execute(
                 "SELECT count(*) FROM votos_fts f JOIN votos v ON v.file_id = f.file_id "
-                "WHERE votos_fts MATCH ?" + where_instancia,
+                "WHERE votos_fts MATCH ?" + where_filtros,
                 [match, *filtro],
             ).fetchone()[0]
             rows = con.execute(
@@ -136,21 +141,21 @@ def buscar(con: sqlite3.Connection, p: ParametrosBusca) -> dict:
                        bm25(votos_fts) AS rank
                   FROM votos_fts f
                   JOIN votos v ON v.file_id = f.file_id
-                 WHERE votos_fts MATCH ?{where_instancia}
+                 WHERE votos_fts MATCH ?{where_filtros}
                  ORDER BY {f"{por_data}, rank" if por_data else "rank"}
                  LIMIT ? OFFSET ?
                 """,
                 [match, *filtro, p.limit, p.offset],
             ).fetchall()
         else:
-            total = con.execute("SELECT count(*) FROM votos v WHERE 1=1" + where_instancia, filtro).fetchone()[0]
+            total = con.execute("SELECT count(*) FROM votos v WHERE 1=1" + where_filtros, filtro).fetchone()[0]
             # Sem consulta: as mais recentes (o índice público não tem a data de indexação
             # do pipeline; a data da decisão faz o mesmo papel).
             rows = con.execute(
                 f"""
                 SELECT {_CAMPOS}, substr(v.texto, 1, 420) AS trecho, 0 AS rank
                   FROM votos v
-                 WHERE 1=1{where_instancia}
+                 WHERE 1=1{where_filtros}
                  ORDER BY {por_data or _POR_DATA["recentes"]}, v.rowid
                  LIMIT ? OFFSET ?
                 """,
