@@ -1,14 +1,14 @@
 {
   "counts": {
-    "arquivos_cache": 24028,
-    "autos": 15591,
-    "autos_cache": 1505,
-    "jsonl_com_link_publico": 12875,
-    "jsonl_registros": 12891,
-    "processados_no_marco": 24038,
-    "pulados": 11147,
-    "votos_brutos_arquivos": 1443,
-    "votos_indexados": 12891
+    "arquivos_cache": 24030,
+    "autos": 15592,
+    "autos_cache": 1507,
+    "jsonl_com_link_publico": 12890,
+    "jsonl_registros": 12892,
+    "processados_no_marco": 24040,
+    "pulados": 11148,
+    "votos_brutos_arquivos": 1559,
+    "votos_indexados": 12892
   },
   "description": "Marco versionado de retomada do acervo público. IDs em processed_file_ids são pulados nas próximas execuções, salvo com --rebuild ou --ignorar-marco.",
   "last_writer": "atualizar_links_drive_publico.py",
@@ -7595,6 +7595,7 @@
       "1fggWXbGCq_U3OAdKPpk_JyVb1BnbqiX7",
       "1fh-pXNZB5DiYv-LBu2va472Ed4B10Tzh",
       "1fhf8M86nyLuyHf5MdwTJred4v5DUrR9R",
+      "1fhrE6-E6iWAuC_KMA_JVdXk5KnacgC02",
       "1fit2WPq1z7MeK6Afqomf9x-nQjNd_MGK",
       "1fjFU0MGDsm0a1_iV6k3rrODgGxQqfO5F",
       "1fjTEjurdXU9_l1r1I-hHDsPp2qA5OrP2",
@@ -14717,6 +14718,7 @@
       "1GCBm0VlR9Z8Slm6BWr2Bt1iveCLvkp5P",
       "1GCKKMNYIhMfOU3UkuZW-mj4bvlnyp2Mj",
       "1GDMX_fSMs56GiMA2ldN6-m9oE_HQghWR",
+      "1GDeQVBoZTu3-NmQm9biL9srf-QOaSJab",
       "1GED-kbfcRW9t3d17CgvG5U-8v7EbrWgF",
       "1GEMo0uARBcL97FOTH1WgCbnmzYgoRivw",
       "1GEU7y-UvBJ3AK17rmug1UadOfduXbcVL",
@@ -24066,9 +24068,9 @@
     "duplicate_names": 0,
     "envio_folder_id": "1Ux58p98FcS3MOHZEXxbqEsbrYiK3NvQU",
     "folder_id": "1LW-tLhZfsc8l1-vBFqrFK86rtuUPIDer",
-    "matched": 12875,
-    "missing": 16
+    "matched": 12890,
+    "missing": 2
   },
   "schema": 1,
-  "updated_at": "2026-12-12T17:42:34-03:00"
+  "updated_at": "2026-12-13T03:03:36-03:00"
 }
