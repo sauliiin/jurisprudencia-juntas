@@ -1,13 +1,13 @@
 {
   "counts": {
-    "arquivos_cache": 24030,
+    "arquivos_cache": 24035,
     "autos": 15592,
     "autos_cache": 1507,
     "jsonl_com_link_publico": 12890,
     "jsonl_registros": 12892,
-    "processados_no_marco": 24040,
-    "pulados": 11148,
-    "votos_brutos_arquivos": 1559,
+    "processados_no_marco": 24045,
+    "pulados": 11153,
+    "votos_brutos_arquivos": 1563,
     "votos_indexados": 12892
   },
   "description": "Marco versionado de retomada do acervo público. IDs em processed_file_ids são pulados nas próximas execuções, salvo com --rebuild ou --ignorar-marco.",
@@ -5215,6 +5215,7 @@
       "1Sq1LfMWq6aCmxFbtktXKiDnE7kTLB8Kg",
       "1Sq3kphbYNDPKIsdyzHBViJ427VlMuHEX",
       "1Sq93J04K4-bGuiQA0NuCZd1ClLlMrase",
+      "1SqGtSVPHaTlHqmhslbgsfVg48PnYeg4e",
       "1SqTPUgWD4nQlv2AZqxthhtn3v28enV8C",
       "1SqZoBYLLOjFevoAOrPjrxvF76AoZxxem",
       "1SqfXeIgPGbEDILjWYTqoHksCyFZ7fuyF",
@@ -5446,6 +5447,7 @@
       "1U5sRV6KOQvYurlSo-68WvhtJmpD584OK",
       "1U6Oo6pKG7FRVPxYtPj4gMHfRUhQuQnOH",
       "1U6X4hmebXkbbYCfPgjCK66dv0jIaYz14",
+      "1U6fp1PwC_h0hNzuPkQQKUuoP2EEisbJh",
       "1U6muG9CWY_SZKfg899yBHQokliHBD5Cv",
       "1U7g8OuGr1n_ihNUrkHEEw6MbQ8bjMlUn",
       "1U92OdAN9HIDIaOCbpYZ_ae9ocE5r-dD2",
@@ -5673,6 +5675,7 @@
       "1VSw1qRiumlDxMSlJNQA0Qhx0t7guOKJd",
       "1VSxBNDEGBeKRu2DM2_Rl2QT7_azTMGGl",
       "1VSy9S68AAHp-cbejNJEenH7a0ojNylHc",
+      "1VTCUqrkD995NYxTuMkGmi31j9Dzq_Ccd",
       "1VTaAHn494jWDJppc7U-Q0FlxEeZpww0k",
       "1VTtD87iTtK6NrfqbHxlY5zFheW6w88YV",
       "1VVI3w8wuFm_ZZaKqLlveQnmT7DjYL__A",
@@ -8058,6 +8061,7 @@
       "1iKCs6C2d44o2Q_B2s3_UhccJPPPOfJMw",
       "1iKX_SDobRBCeN6TI57gW8bqODqoXx3hF",
       "1iKqsdvPTxMENndMDniFcYXkyYJvObGxo",
+      "1iLZIRyVjt58--thZZYn68ILOB6-J_c4v",
       "1iLnQPRzFQtwVDlLkwEH5pFvGS53NURrK",
       "1iM-ntwXPZx8fCP__TTgCA928d3ekjNiJ",
       "1iNX6SjtiO7jyt_iWeMvMDjoyBrhf0b8H",
@@ -10130,6 +10134,7 @@
       "1u5-GOrjXdubIEvA7qpe6lvGthyvft93Y",
       "1u5KAQyoH3WSCPQR8FdoHGwzKL311HzdY",
       "1u5M8EsXMOHAtJlEkzV2xMnJPKLvYcV5A",
+      "1u5fOjKedqFD96uzQvPjZegFXnxtVozGD",
       "1u66p35sc-Gd7fKNWCBjSwsTMjWCIAnY-",
       "1u7ZV6Os7TEI3Yh8RI5RwJHSeaIq47fFF",
       "1u7ZtqRkdyNk6yDvLYkIWBHfiWL0RFjoi",
@@ -24072,5 +24077,5 @@
     "missing": 2
   },
   "schema": 1,
-  "updated_at": "2026-12-13T03:03:36-03:00"
+  "updated_at": "2026-12-14T03:03:31-03:00"
 }
