@@ -10,7 +10,9 @@ flowchart LR
     cf -- "/*  (OAC)" --> s3[(S3 privado<br/>site_publico/ e site_data/)]
     cf -- "/api/*, /health, /docs" --> apigw[API Gateway<br/>HTTP API · throttling]
     apigw --> lambda[Lambda arm64<br/>FastAPI + Mangum<br/>SQLite FTS5 no pacote]
+    apigw -- "/api/relator/*" --> relator[Lambda arm64<br/>relator: pdfplumber + IA]
     lambda --> cw[CloudWatch<br/>logs 30 dias · alarmes]
+    relator --> cw
     gh[GitHub Actions] -- OIDC --> cfn[CloudFormation] --> cf & s3 & lambda
 ```
 
@@ -35,6 +37,12 @@ flowchart LR
 atualizado (deploy). Empacotado com a função (~180 MB, dentro do limite de 250 MB), dá busca FTS5/BM25 em
 milissegundos sem custo fixo de banco. Se o índice passar do limite, o próximo passo é imagem de contêiner
 no Lambda (até 10 GB) ou EFS.
+
+**Por que uma segunda função para o relator?** A leitura de PDF (pdfplumber, pdfminer e Pillow) soma ~59 MB e,
+junto com o índice, passaria dos 250 MB do pacote. A função `omniailab-relator` leva só FastAPI e o leitor
+(~66 MB), não tem o índice e tem permissão só para ler a chave do serviço de IA no SSM. O CloudFront manda
+`/api/relator/*` para ela, sem cache; o API Gateway limita as rotas com IA a 1 requisição por segundo
+(rajada de 3), e um alarme avisa por e-mail quando ela falha.
 
 ## Primeira implantação
 

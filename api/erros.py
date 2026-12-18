@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from api.db import IndiceIndisponivel
 from api.logs import request_id
 from api.services.busca import ConsultaInvalida
+from api.services.llm import ModeloIndisponivel
 from api.services.pergunta import EntendimentoIndisponivel
 
 log = logging.getLogger("api")
@@ -21,6 +22,8 @@ _CODIGOS = {
     403: "proibido",
     404: "nao_encontrado",
     405: "metodo_nao_permitido",
+    413: "arquivo_grande_demais",
+    415: "tipo_nao_suportado",
     422: "parametros_invalidos",
     503: "indisponivel",
 }
@@ -65,6 +68,11 @@ def registrar(app: FastAPI) -> None:
     async def _entendimento(_: Request, exc: EntendimentoIndisponivel) -> JSONResponse:
         log.error("entendimento_indisponivel", extra={"detalhe": str(exc)})
         return resposta_erro(503, "Entendimento das Juntas indisponível")
+
+    @app.exception_handler(ModeloIndisponivel)
+    async def _modelo(_: Request, exc: ModeloIndisponivel) -> JSONResponse:
+        log.warning("modelo_indisponivel", extra={"detalhe": str(exc), "status_modelo": exc.status})
+        return resposta_erro(503, "O serviço de IA não respondeu. Tente de novo em instantes.")
 
     @app.exception_handler(Exception)
     async def _inesperado(_: Request, exc: Exception) -> JSONResponse:

@@ -299,6 +299,51 @@ python avaliar_agente.py --sem-llm      # linha de base: roteiro fixo, sem model
 JURIS_LLM_API_KEY=SUA_CHAVE python avaliar_agente.py --saida avaliacao/resultado.json
 ```
 
+## Relator assistente (API)
+
+Rotas que servem o [voto-assistente](https://github.com/sauliiin/voto-assistente), site em Angular que ajuda o
+relator a montar o voto de 1ª instância. Elas rodam numa função Lambda própria (`omniailab-relator`), porque o
+leitor de PDF (pacote [`autos_pbh`](https://github.com/sauliiin/jurisprudencia-extrator/tree/main/autos_pbh),
+sobre o pdfplumber) não cabe no pacote da busca. A API do acervo nunca importa esse pacote.
+
+| Rota | O que faz |
+| --- | --- |
+| `POST /api/relator/auto` | Lê o PDF do auto (SIF novo ou legado): número, infração, dispositivo, lei, local, data da constatação e prazo de defesa impresso. Sem o nome do autuado e sem o do fiscal |
+| `POST /api/relator/relatorio-vistoria` | Lê as considerações fiscais do Relatório de Vistoria; o nome do fiscal vira `XXXXXX` e o contato do denunciante volta como trecho sugerido para ocultar |
+| `POST /api/relator/anonimizar` | Sugere trechos a ocultar (denunciante, fiscal, servidor). Só volta o que existe no texto, letra por letra; o relator decide cada um |
+| `POST /api/relator/resumo` | Lista os argumentos da defesa, sem inventar nada; matéria de ordem pessoal vira um item só, no fim |
+
+- Os PDFs chegam como `application/pdf` (415 se não), com limite de tamanho (413) e de páginas; ficam em memória,
+  não são gravados e o conteúdo não vai para o log. PDF ilegível dá 422.
+- Antes do modelo, CPF, CNPJ, telefone e e-mail viram marcadores. O site já manda o texto mascarado; a API
+  mascara de novo.
+- O modelo não decide o mérito nem a tempestividade: a tempestividade é calculada em código, no site.
+- As rotas com IA aceitam 1 requisição por segundo (rajada de 3) no API Gateway; a CORS só libera o site do
+  voto-assistente. Se o serviço de IA não responder, tenta o modelo reserva e, por fim, devolve 503.
+
+[avaliar_relator.py](avaliar_relator.py) roda 24 casos fictícios
+([avaliacao/casos_relator.json](avaliacao/casos_relator.json)): 18 defesas para resumir, com gabarito dos
+argumentos e de termos que não podem aparecer, e 6 textos de considerações com o que precisa ser ocultado e o
+que precisa ficar. Os casos são fictícios porque o acervo público não guarda as defesas originais. Rodada com
+`qwen/qwen3.8-27b` no Groq, em dezembro de 2026:
+
+| Métrica | Resultado |
+| --- | --- |
+| Casos certos | 24/24 |
+| Argumentos do gabarito cobertos | 100% |
+| Resumos sem termo inventado | 100% |
+| Matéria pessoal num item só | 100% |
+| Trechos a ocultar encontrados / texto mantido | 100% / 100% |
+| Tempo médio por caso | 0,6 s |
+
+A checagem por termos proibidos não pega toda inferência: num caso, o modelo escreveu "semana anterior à
+autuação" para uma data que a defesa só dava por extenso. Por isso a lista volta editável e o relator confere
+cada item antes de gerar o voto.
+
+```bash
+JURIS_LLM_API_KEY=SUA_CHAVE python avaliar_relator.py --saida avaliacao/resultado_relator.json
+```
+
 ## Arquitetura
 
 ```mermaid
@@ -368,7 +413,9 @@ flowchart LR
 
     cf -- "/*  via OAC" --> s3
     cf -- "/api/*  /health  /docs" --> apigw --> lambda
+    apigw -- "/api/relator/*" --> relator[Lambda arm64<br/>relator: PDFs e IA]
     lambda --> cw
+    relator --> cw
 
     gh[GitHub Actions] -- "OIDC (sem chaves)" --> cfn[CloudFormation] -.-> cf & s3 & lambda
 ```
@@ -528,6 +575,7 @@ Documentação interativa em `/docs` (OpenAPI).
 | `GET /api/file/{file_id}` | Arquivo original (só com `JURIS_ARQUIVOS_DIR`) |
 | `GET /api/perguntar` | Pergunta (`q`) respondida a partir do Entendimento das Juntas: `resposta`, `aviso` e `fontes` |
 | `POST /api/agente` | Tarefa (`tarefa`, `rastro`) resolvida pelo [agente](#agente-de-pesquisa): `resposta`, `fontes`, `contagens`, `citacoes` e o rastro |
+| `POST /api/relator/*` | Leitura de autos e do Relatório de Vistoria, trechos a ocultar e resumo da defesa (veja [Relator assistente](#relator-assistente-api)) |
 
 ```bash
 curl "http://localhost:8000/api/search?q=obra%20sem%20alvar%C3%A1&modo=phrase&limit=1"
@@ -565,7 +613,7 @@ logs:
 ## Testes e qualidade
 
 ```bash
-pytest --cov          # 260 testes, 99% de cobertura em api/ e mcp_server/
+pytest --cov          # 309 testes, 98% de cobertura em api/ e mcp_server/
 ruff check . && ruff format --check .
 mypy                  # modo estrito no agente, no servidor MCP e na avaliação
 ```
@@ -614,6 +662,8 @@ api/                  API FastAPI (rotas, serviço de busca, schemas, config, ge
 api/agente/           agente: as quatro ferramentas e o loop com limites e guardrails
 mcp_server/           as mesmas ferramentas num servidor MCP (stdio)
 avaliar_agente.py     avaliação do agente; gabarito e resultados em avaliacao/
+api/relator/          relator assistente: leitura de PDFs, máscara, trechos a ocultar e resumo da defesa
+avaliar_relator.py    avaliação do relator assistente; casos e resultado em avaliacao/
 infra/aws/            infraestrutura como código (CloudFormation/SAM) e build do pacote do Lambda
 tests/                testes da API (pytest)
 site_publico/         site: busca, detalhe, páginas Sobre e IA, pareceres, legislação, Pergunte e Agente

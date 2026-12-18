@@ -57,3 +57,49 @@ def test_pacote_do_lambda_leva_a_legislacao() -> None:
     script = (RAIZ / "infra/aws/build_lambda.sh").read_text(encoding="utf-8")
     assert "cp site_data/legislacao.jsonl build/lambda/" in script
     assert "cp site_data/entendimento.json build/lambda/" in script
+
+
+# ---------- Relator (/api/relator/*) ----------
+
+
+def test_relator_tem_funcao_propria_sem_o_indice(template: dict) -> None:
+    funcao = template["Resources"]["RelatorFunction"]["Properties"]
+    variaveis = funcao["Environment"]["Variables"]
+    assert funcao["CodeUri"] == "../../build/lambda_relator/"
+    assert funcao["Handler"] == "api.lambda_relator.handler"
+    assert "JURIS_INDICE" not in variaveis
+    # CORS só para o site do relator no GitHub Pages
+    assert variaveis["JURIS_CORS_ORIGINS"] == "https://sauliiin.github.io"
+    tempo = float(variaveis["JURIS_RELATOR_TEMPO"])
+    assert tempo == Settings.model_fields["relator_tempo"].default
+    assert tempo + 4 <= funcao["Timeout"] < 30
+
+
+def test_rotas_do_relator_com_ia_tem_limite_proprio(template: dict) -> None:
+    eventos = template["Resources"]["RelatorFunction"]["Properties"]["Events"]
+    caminhos = {(e["Properties"]["Method"], e["Properties"]["Path"]) for e in eventos.values()}
+    assert ("OPTIONS", "/api/relator/{proxy+}") in caminhos
+    limites = template["Resources"]["HttpApi"]["Properties"]["RouteSettings"]
+    for rota in ("POST /api/relator/anonimizar", "POST /api/relator/resumo"):
+        assert (rota.split()[0], rota.split()[1]) in caminhos
+        assert limites[rota]["ThrottlingRateLimit"] <= 1
+
+
+def test_cloudfront_deixa_o_post_do_relator_chegar(template: dict) -> None:
+    comportamentos = template["Resources"]["Distribution"]["Properties"]["DistributionConfig"]["CacheBehaviors"]
+    caminhos = [c["PathPattern"] for c in comportamentos]
+    assert caminhos.index("/api/relator/*") < caminhos.index("/api/*")
+    relator = comportamentos[caminhos.index("/api/relator/*")]
+    assert {"POST", "OPTIONS"} <= set(relator["AllowedMethods"])
+
+
+def test_pacote_do_relator_leva_o_autos_pbh() -> None:
+    script = (RAIZ / "infra/aws/build_lambda.sh").read_text(encoding="utf-8")
+    assert "requirements-lambda-relator.txt" in script
+    assert "grep '^autos-pbh @' requirements-relator.txt" in script
+    assert "pdfplumber" in (RAIZ / "infra/aws/requirements-lambda-relator.txt").read_text(encoding="utf-8")
+
+
+def test_busca_liberada_para_o_site_do_relator(template: dict) -> None:
+    variaveis = template["Resources"]["ApiFunction"]["Properties"]["Environment"]["Variables"]
+    assert variaveis["JURIS_CORS_ORIGINS"] == "https://sauliiin.github.io"

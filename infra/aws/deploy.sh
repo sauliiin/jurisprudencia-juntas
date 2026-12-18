@@ -3,7 +3,7 @@
 # (ex.: AWS CloudShell), com credenciais já configuradas e estas variáveis:
 #   HOSTED_ZONE_ID, ARTIFACT_BUCKET  (saídas do stack omniailab-bootstrap)
 #   ALERT_EMAIL (opcional), DOMAIN (padrão omniailab.com.br), AWS_REGION (padrão sa-east-1)
-# Pré-requisito: build/lambda/ montado por infra/aws/build_lambda.sh.
+# Pré-requisito: build/lambda/ e build/lambda_relator/ montados por infra/aws/build_lambda.sh.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -70,4 +70,10 @@ curl -fsS "https://$DOMAIN/api/search?q=alvar%C3%A1&limit=1" | grep -q '"total"'
 # POST pelo CloudFront até o Lambda; com ou sem IA, a resposta traz as contagens do acervo.
 curl -fsS -X POST "https://$DOMAIN/api/agente" -H "Content-Type: application/json" \
   -d '{"tarefa": "Como as Juntas julgam autos de obra sem alvará?"}' | grep -q '"contagens":\[{'
+# Relator: preflight do CORS para o GitHub Pages e um corpo que não é PDF (422 da própria rota).
+preflight=$(curl -fsS -o /dev/null -D - -X OPTIONS "https://$DOMAIN/api/relator/auto" \
+  -H "Origin: https://sauliiin.github.io" -H "Access-Control-Request-Method: POST")
+grep -qi "^access-control-allow-origin: https://sauliiin.github.io" <<<"$preflight"
+test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "https://$DOMAIN/api/relator/auto" \
+  -H "Content-Type: application/pdf" --data-binary "nao e pdf")" = 422
 echo "OK: https://$DOMAIN"

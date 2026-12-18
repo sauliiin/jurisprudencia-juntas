@@ -150,6 +150,19 @@ Resources:
         "POST /api/agente":
           ThrottlingRateLimit: 1
           ThrottlingBurstLimit: 2
+        # Relator: anonimizar e resumir chamam o modelo; a leitura de PDF não, mas ocupa CPU.
+        "POST /api/relator/anonimizar":
+          ThrottlingRateLimit: 1
+          ThrottlingBurstLimit: 3
+        "POST /api/relator/resumo":
+          ThrottlingRateLimit: 1
+          ThrottlingBurstLimit: 3
+        "POST /api/relator/auto":
+          ThrottlingRateLimit: 5
+          ThrottlingBurstLimit: 10
+        "POST /api/relator/relatorio-vistoria":
+          ThrottlingRateLimit: 5
+          ThrottlingBurstLimit: 10
 
   ApiFunction:
     Type: AWS::Serverless::Function
@@ -175,6 +188,8 @@ Resources:
           JURIS_LLM_TIMEOUT: "12"
           JURIS_AGENTE_MODELO: !Ref AgenteModelo
           JURIS_AGENTE_TEMPO: "24"
+          # Os precedentes do site do relator (GitHub Pages) consultam /api/search direto do navegador.
+          JURIS_CORS_ORIGINS: https://sauliiin.github.io
       Policies:
         - SSMParameterReadPolicy:
             ParameterName: !Ref LlmChaveSsm
@@ -224,6 +239,71 @@ Resources:
       LogGroupName: /aws/lambda/omniailab-api
       RetentionInDays: 30
 
+  # Rotas do relator (site voto-assistente, no GitHub Pages): função própria, porque o pdfplumber
+  # não cabe junto com o índice no limite de 250 MB do Lambda. Os PDFs são lidos em memória.
+  RelatorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: omniailab-relator
+      Description: Relator assistente (leitura do auto e do relatorio, anonimizacao e resumo)
+      CodeUri: ../../build/lambda_relator/
+      Handler: api.lambda_relator.handler
+      MemorySize: 1024
+      # JURIS_RELATOR_TEMPO (24 s) para o modelo, com o reserva; o API Gateway corta em 30 s.
+      Timeout: 29
+      Environment:
+        Variables:
+          JURIS_SERVIR_SITE: "false"
+          JURIS_LOG_LEVEL: INFO
+          JURIS_CORS_ORIGINS: https://sauliiin.github.io
+          JURIS_LLM_URL: !Ref LlmUrl
+          JURIS_LLM_MODELO: !Ref LlmModelo
+          JURIS_LLM_API_KEY_SSM: !Sub /${LlmChaveSsm}
+          JURIS_RELATOR_TEMPO: "24"
+      Policies:
+        - SSMParameterReadPolicy:
+            ParameterName: !Ref LlmChaveSsm
+      LoggingConfig:
+        LogGroup: !Ref RelatorLogGroup
+      Events:
+        Auto:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/relator/auto
+            Method: POST
+        RelatorioVistoria:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/relator/relatorio-vistoria
+            Method: POST
+        Anonimizar:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/relator/anonimizar
+            Method: POST
+        Resumo:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/relator/resumo
+            Method: POST
+        # Preflight do CORS: o FastAPI responde, liberando só a origem do GitHub Pages.
+        Preflight:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/relator/{proxy+}
+            Method: OPTIONS
+
+  RelatorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/omniailab-relator
+      RetentionInDays: 30
+
   # ---------- CloudFront ----------
   Distribution:
     Type: AWS::CloudFront::Distribution
@@ -261,7 +341,15 @@ Resources:
             - EventType: viewer-request
               FunctionARN: !GetAtt RewriteFunction.FunctionMetadata.FunctionARN
         CacheBehaviors:
-          # Antes de /api/*: é a única rota com POST. O CloudFront só aceita POST no conjunto completo
+          # Antes de /api/*: as rotas do relator recebem POST (PDF e texto) e o preflight do CORS.
+          - PathPattern: /api/relator/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # CachingDisabled
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # AllViewerExceptHostHeader
+            ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
+          # Antes de /api/*: é a outra rota com POST. O CloudFront só aceita POST no conjunto completo
           # de métodos; o API Gateway só tem a rota POST /api/agente, então os outros dão 404.
           - PathPattern: /api/agente
             TargetOriginId: api
@@ -344,6 +432,23 @@ Resources:
       Namespace: AWS/Lambda
       MetricName: Errors
       Dimensions: [{Name: FunctionName, Value: !Ref ApiFunction}]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  RelatorErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: ComEmail
+    Properties:
+      AlarmName: omniailab-relator-erros
+      AlarmDescription: A funcao do relator lancou erros
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{Name: FunctionName, Value: !Ref RelatorFunction}]
       Statistic: Sum
       Period: 300
       EvaluationPeriods: 1

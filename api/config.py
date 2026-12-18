@@ -85,6 +85,16 @@ class Settings(BaseSettings):
         default=6000, ge=500, description="Máximo de caracteres de cada resultado de ferramenta enviado ao modelo."
     )
 
+    # Relator assistente (/api/relator/*): PDFs lidos em memória e o modelo para ocultar e resumir.
+    relator_pdf_max_bytes: int = Field(
+        default=4_000_000,
+        ge=100_000,
+        description="Tamanho máximo do PDF; o Lambda recebe até 6 MB, e o PDF chega em base64 (+33%).",
+    )
+    relator_tempo: float = Field(
+        default=24.0, gt=0, description="Segundos para a resposta do modelo, com o reserva incluído."
+    )
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _separar_origens(cls, valor: object) -> object:

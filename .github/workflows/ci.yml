@@ -27,6 +27,7 @@ jobs:
           cache: pip
           cache-dependency-path: |
             requirements-api.txt
+            requirements-relator.txt
             requirements-dev.txt
 
       - name: Instala dependências da API e dos testes

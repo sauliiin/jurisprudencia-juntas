@@ -30,7 +30,12 @@ sem caminhos internos. A busca usa SQLite FTS5 com ranking BM25.
 """
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, relator: bool = False) -> FastAPI:
+    """A API do acervo (e o site, se servir_site) ou, com `relator=True`, só as rotas do relator.
+
+    As rotas do relator dependem do pacote autos_pbh (e do pdfplumber), que só o pacote do Lambda
+    do relator leva; a API do acervo não o importa.
+    """
     settings = settings or get_settings()
     configurar_logs(settings.log_level)
     app = FastAPI(
@@ -79,6 +84,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 },
             )
             request_id.reset(token)
+
+    if relator:
+        from api.routes import relator as rotas_relator
+
+        app.include_router(rotas_relator.router)
+        return app
 
     app.include_router(saude.router)
     app.include_router(acervo.router)
