@@ -368,7 +368,7 @@ Toda comparação é feita em código, antes do modelo, e só o que é relevante
   de fora da mensagem e aparecem na resposta como não enviados.
 
 O modelo recebe esse material, o tópico do Vade Mecum e as considerações do caso, decide cada pedido e escreve a
-fundamentação **num único texto**, enfrentando só os argumentos enviados que pesam na decisão. O texto é a fundamentação própria do relator: usa as razões dos precedentes, mas não menciona julgados, precedentes nem protocolos (se mencionar, a resposta traz um aviso). Se contrariar a
+fundamentação **num único texto**, enfrentando só os argumentos enviados que pesam na decisão. O texto é a fundamentação própria do relator: usa as razões dos precedentes, mas não menciona julgados, precedentes nem protocolos. Só trata de cumprimento posterior se a defesa o alegar (e então para dizer que ele não enseja o cancelamento nem a prorrogação), e todos os parágrafos seguem a decisão. Essas regras são conferidas em código: se o texto as violar, o modelo é chamado mais uma vez com os trechos apontados, e, se persistir, a resposta traz um aviso para o relator revisar. Se contrariar a
 maioria, precisa dizer por quê, e a resposta marca a divergência. Ids de precedente que escapem para o texto são
 retirados.
 

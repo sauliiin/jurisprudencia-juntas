@@ -504,11 +504,45 @@ def test_ids_dos_precedentes_nao_ficam_no_texto(cliente: TestClient, monkeypatch
     assert corpo["aviso"] is None
 
 
-def test_texto_que_fala_de_precedentes_vem_com_aviso(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    texto = "O precedente P2 demonstra que a limpeza posterior não afasta a infração."
-    _usar_modelo(monkeypatch, {"decisoes": {}, "texto": texto})
+class FalaDePrecedentes(Modelo):
+    """Na primeira resposta fala de casos análogos; na segunda, se pedida, não."""
+
+    def __init__(self, segunda: str) -> None:
+        super().__init__({})
+        self.segunda = segunda
+
+    def __call__(self, _s: Settings, _c: str, pedido: dict[str, Any], timeout: float) -> dict[str, Any]:
+        texto = "Nos casos análogos, a prorrogação foi concedida." if not self.pedidos else self.segunda
+        self.resposta = {"decisoes": {}, "texto": texto}
+        return super().__call__(_s, _c, pedido, timeout)
+
+
+def test_texto_que_fala_de_precedentes_e_refeito(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    falso = FalaDePrecedentes("O processo de regularização em andamento justifica a prorrogação.")
+    monkeypatch.setattr(llm, "postar_chat", falso)
     corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
-    # Usado como nome, o id vira a referência, para a frase não quebrar; o relator é avisado.
+    assert corpo["texto"] == "O processo de regularização em andamento justifica a prorrogação."
+    assert corpo["aviso"] is None
+    assert len(falso.pedidos) == 2
+    assert "<correcao>" in falso.pedidos[1]["messages"][1]["content"]
+    assert "casos análogos" in falso.pedidos[1]["messages"][1]["content"]
+
+
+def test_se_continuar_falando_de_precedentes_vem_com_aviso(
+    cliente: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    falso = FalaDePrecedentes("Seguindo a prática adotada pelas Juntas, concedo o prazo.")
+    monkeypatch.setattr(llm, "postar_chat", falso)
+    corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
+    # Só uma nova tentativa.
+    assert len(falso.pedidos) == 2
+    assert "revise" in corpo["aviso"]
+
+
+def test_id_usado_como_nome_vira_referencia(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    _usar_modelo(monkeypatch, {"decisoes": {}, "texto": "O precedente P2 demonstra que a limpeza não basta."})
+    corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
+    # A frase não quebra; e como fala de precedente, vem o aviso.
     assert corpo["texto"].startswith("O precedente do Protocolo nº ")
     assert "revise" in corpo["aviso"]
 
@@ -656,3 +690,83 @@ def test_consulta_fts_usa_prefixos_sem_palavras_vazias() -> None:
         == '"lote"* OR "limpo"* OR "conform"* OR "fotos"*'
     )
     assert merito.consulta_fts("é o") == ""
+
+
+SO_PRAZO = {**PEDIDO, "pedido": "prazo", "argumentos": [PRAZO]}
+
+
+class Respostas(Modelo):
+    """Responde, em ordem, os textos dados, com as decisões dadas."""
+
+    def __init__(self, decisoes: dict[str, str], *textos: str) -> None:
+        super().__init__({})
+        self.decisoes = decisoes
+        self.textos = textos
+
+    def __call__(self, _s: Settings, _c: str, pedido: dict[str, Any], timeout: float) -> dict[str, Any]:
+        self.resposta = {"decisoes": self.decisoes, "texto": self.textos[min(len(self.pedidos), len(self.textos) - 1)]}
+        return super().__call__(_s, _c, pedido, timeout)
+
+
+def test_a_mensagem_diz_se_a_defesa_alegou_cumprimento(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    falso = _usar_modelo(monkeypatch, {"decisoes": {}, "texto": "Texto."})
+    cliente.post("/api/relator/fundamentos", json=PEDIDO)
+    assert '<defesa alegou_cumprimento="sim"/>' in _enviado(falso)
+    cliente.post("/api/relator/fundamentos", json=SO_PRAZO)
+    assert '<defesa alegou_cumprimento="nao"/>' in _enviado(falso)
+
+
+def test_cumprimento_que_a_defesa_nao_alegou_e_retirado(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    falso = Respostas(
+        {"prazo": "acolher"},
+        "O cumprimento posterior da exigência não afasta a infração. Concedo a prorrogação.",
+        "O processo de regularização em andamento justifica a prorrogação.",
+    )
+    monkeypatch.setattr(llm, "postar_chat", falso)
+    corpo = cliente.post("/api/relator/fundamentos", json=SO_PRAZO).json()
+    assert len(falso.pedidos) == 2
+    assert "não alegou" in _enviado(falso)
+    assert corpo["texto"] == "O processo de regularização em andamento justifica a prorrogação."
+    assert corpo["aviso"] is None
+
+
+def test_texto_que_contraria_a_decisao_e_refeito(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    falso = Respostas(
+        {"prazo": "acolher"},
+        "O interessado não comprovou a regularização. Concedo a prorrogação.",
+        "O interessado não comprovou a regularização. Concedo a prorrogação.",
+    )
+    monkeypatch.setattr(llm, "postar_chat", falso)
+    corpo = cliente.post("/api/relator/fundamentos", json=SO_PRAZO).json()
+    assert "a decisão é acolher" in _enviado(falso)
+    # Continuou contraditório: fica com aviso.
+    assert "revise" in corpo["aviso"]
+
+
+@pytest.mark.parametrize(
+    ("texto", "decisoes", "cumpriu", "esperado"),
+    [
+        ("O cumprimento posterior não enseja o cancelamento.", {"prazo": "acolher"}, False, "não alegou"),
+        ("O cumprimento posterior não enseja o cancelamento.", {"cancelamento": "rejeitar"}, True, None),
+        ("Concedo a prorrogação para o cumprimento da exigência.", {"prazo": "acolher"}, False, None),
+        ("Embora não tenha cumprido a exigência, concedo a prorrogação.", {"prazo": "acolher"}, False, None),
+        ("A exigência já foi cumprida após a autuação.", {"prazo": "acolher"}, False, "não alegou"),
+        ("Por isso, concedo a prorrogação do prazo.", {"prazo": "rejeitar"}, False, "rejeitar o prazo"),
+        ("Assim, determino o cancelamento do auto.", {"cancelamento": "rejeitar"}, False, "manter o auto"),
+        ("Não há prova do alegado; mantenho o auto.", {"cancelamento": "rejeitar"}, False, None),
+    ],
+)
+def test_problemas_do_texto(texto: str, decisoes: dict[str, str], cumpriu: bool, esperado: str | None) -> None:
+    tipos = [merito.CUMPRIU] if cumpriu else []
+    caso = merito._Caso("", [], [merito._Argumento(1, "x", "prazo", tipos, 0, 0, None)], [])
+    achados = merito.problemas(texto, caso, decisoes)
+    if esperado is None:
+        assert achados == []
+    else:
+        assert len(achados) == 1
+        assert esperado in achados[0]
+
+
+def test_quebra_de_linha_escapada_vira_paragrafo(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    _usar_modelo(monkeypatch, {"decisoes": {}, "texto": "Primeiro.\\n\\nSegundo."})
+    assert cliente.post("/api/relator/fundamentos", json=PEDIDO).json()["texto"] == "Primeiro.\n\nSegundo."
