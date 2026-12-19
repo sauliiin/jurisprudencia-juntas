@@ -494,21 +494,23 @@ def test_so_os_argumentos_de_mais_votos_iguais_vao_ao_modelo(
     assert '<argumento n="2"' not in _enviado(modelo)
 
 
-def test_ids_dos_precedentes_viram_citacao(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    texto = (
-        "Nos precedentes P1 e P2, situações análogas levaram à manutenção. É o entendimento das Juntas [P1] [P1].\n\n"
-        "Por fim, cabe o prazo [P9]."
-    )
+def test_ids_dos_precedentes_nao_ficam_no_texto(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    texto = "A limpeza posterior não afasta a infração [P1] [P1].\n\nPor fim, cabe o prazo [P9]."
     _usar_modelo(monkeypatch, {"decisoes": {}, "texto": texto, "fontes": []})
     corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
-    p1, p2 = (f"Protocolo nº {f['protocolo']}, de 10/03/2025" for f in corpo["fontes"][:2])
-    assert corpo["texto"] == (
-        f"Nos precedentes dos Protocolos nº {p1[13:].replace(', de ', ' (')}) e nº {p2[13:].replace(', de ', ' (')}), "
-        "situações análogas levaram à manutenção. "
-        f"É o entendimento das Juntas ({p1}).\n\nPor fim, cabe o prazo."
-    )
-    # Os citados no texto contam como fontes, mesmo sem o modelo listá-los.
-    assert [f["id"] for f in corpo["fontes"]] == ["P1", "P2"]
+    assert corpo["texto"] == "A limpeza posterior não afasta a infração.\n\nPor fim, cabe o prazo."
+    # Os citados contam como fontes, mesmo sem o modelo listá-los.
+    assert [f["id"] for f in corpo["fontes"]] == ["P1"]
+    assert corpo["aviso"] is None
+
+
+def test_texto_que_fala_de_precedentes_vem_com_aviso(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    texto = "O precedente P2 demonstra que a limpeza posterior não afasta a infração."
+    _usar_modelo(monkeypatch, {"decisoes": {}, "texto": texto})
+    corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
+    # Usado como nome, o id vira a referência, para a frase não quebrar; o relator é avisado.
+    assert corpo["texto"].startswith("O precedente do Protocolo nº ")
+    assert "revise" in corpo["aviso"]
 
 
 @pytest.mark.parametrize(

@@ -415,24 +415,19 @@ assiste razão..."): o voto já a tem; comece pela análise. Organize em parágr
 em branco, quando houver mais de uma ideia:
   1. o que a fiscalização constatou e por que isso configura (ou não) a infração;
   2. um parágrafo para cada argumento enviado que pese na decisão, enfrentando-o ou confirmando-o \
-com as razões dos precedentes parecidos (os demais argumentos não precisam ser mencionados; se nenhum \
+com as razões que decidiram os precedentes parecidos (os demais argumentos não precisam ser mencionados; se nenhum \
 foi enviado, fundamente pelas considerações fiscais);
-  3. a conclusão, apoiada no entendimento predominante das Juntas, coerente com as decisões: se \
-acolher, pelo cancelamento do auto ou pela prorrogação do prazo; se rejeitar, pela manutenção.
+  3. a conclusão, coerente com as decisões: se acolher, pelo cancelamento do auto ou pela \
+prorrogação do prazo; se rejeitar, pela manutenção.
 Caso simples pode ter um ou dois parágrafos. Até 350 palavras. Varie a redação: não comece todos os \
 parágrafos do mesmo jeito nem repita fórmulas ("Quanto à alegação...", "Ademais..."); encadeie as \
 ideias com naturalidade.
-- Fundamente na tendência majoritária e na jurisprudência enviada: diga que o entendimento \
-predominante das Juntas em casos análogos é no mesmo sentido e cite os precedentes em que se apoia \
-pelo id entre colchetes no fim da frase, uma vez só, por exemplo "As Juntas mantêm o auto quando a \
-limpeza ocorre depois da vistoria [P1, P2]." O id nunca faz parte da frase: errado "conforme o \
-precedente P1", "no caso analisado em P2". O sistema troca o id pela referência do voto; não escreva \
-você mesmo números de processo, protocolo ou auto, nem "jurisprudência citada" sem o id. Não comente \
-precedentes em sentido contrário à decisão.
+- O texto é a fundamentação própria do relator: use as razões dos precedentes como argumentos, mas \
+NUNCA mencione que existem precedentes, julgados, decisões ou casos semelhantes ou análogos, \
+jurisprudência, entendimento das Juntas, Vade Mecum, tendência, maioria ou divergência. Não escreva \
+ids (P1...), números de processo, protocolo ou auto. Não comente precedentes em sentido contrário.
 - Seja assertivo: afirme a conclusão e as razões, sem rodeios, ressalvas ou fórmulas vazias como "não \
-há elemento que justifique" ou "inexistindo fato concreto". Não fale em tendência, maioria, divergência \
-ou "precedentes majoritários" como mecânica: apresente como o entendimento das Juntas. Frases completas \
-e gramaticalmente corretas.
+há elemento que justifique" ou "inexistindo fato concreto". Frases completas e gramaticalmente corretas.
 - Use só o que está nos precedentes, no Vade Mecum e nas considerações. Não cite lei, artigo, decreto \
 ou súmula que não apareça nesse material.
 - Não escreva nomes de pessoas, CPF, CNPJ, telefone, e-mail ou endereço. Refira-se a "o interessado" e \
@@ -443,6 +438,12 @@ ou súmula que não apareça nesse material.
 Responda só com JSON: {"decisoes": {"cancelamento": "rejeitar"}, "texto": "...", "enfrentados": [1], \
 "fontes": ["P1"], "motivo_divergencia": null}"""
 
+# O voto não fala da existência de julgados semelhantes: se o texto falar, o relator é avisado.
+_FALA_DE_PRECEDENTES = re.compile(
+    r"\b(precedentes?|julgados?|jurisprud[eê]ncia|casos? (?:semelhantes?|an[aá]logos?|parecidos?)|"
+    r"situa[cç][oõ]es (?:semelhantes|an[aá]logas)|entendimento (?:das|desta) Juntas?|Protocolo nº)",
+    re.IGNORECASE,
+)
 # Argumentos com precedente igual enviados ao modelo: os de mais votos iguais.
 MAX_ENFRENTADOS = 3
 # Ids dos precedentes no texto do modelo: "[P1, P2]" (o pedido) ou soltos, "nos precedentes P1 e P2".
@@ -735,7 +736,7 @@ def _texto_do_modelo(dados: dict[str, Any], fontes: list[PrecedenteCitado]) -> t
         citados.extend(i for i in ids if i not in citados)
         return f"{achado.group(1)} {_nomear([por_id[i] for i in ids])}" if ids else achado.group(1)
 
-    texto = _IDS_ENTRE_COLCHETES.sub(citar, texto)
+    texto = _IDS_ENTRE_COLCHETES.sub(lambda achado: (citar(achado), "")[1], texto)
     texto = _IDS_SOLTOS.sub(citar, _IDS_COMO_NOME.sub(como_nome, texto))
     # "(A) (B)" vira "(A; B)".
     texto = re.sub(r"\)\s*\((?=Protocolo nº|voto)", "; ", texto)
@@ -770,6 +771,8 @@ def fundamentar(
     texto, citados = _texto_do_modelo(dados, caso.fontes)
     if dados and not texto:
         aviso = "A IA não escreveu a fundamentação. A decisão sugerida segue a maioria dos precedentes."
+    elif _FALA_DE_PRECEDENTES.search(texto):
+        aviso = "O texto menciona precedentes ou julgados: revise antes de usar no voto."
 
     sugeridas = dados.get("decisoes")
     sugeridas = sugeridas if isinstance(sugeridas, dict) else {}
