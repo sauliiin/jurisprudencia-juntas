@@ -409,17 +409,32 @@ Regras:
 com as dos precedentes parecidos e siga a tendência; decida contra ela só se o caso trouxer um fato \
 concreto e relevante que, nos precedentes ou no Vade Mecum enviados, levou ao resultado oposto. Nesse \
 caso explique em "motivo_divergencia" (uma frase); sem divergência, null.
-- "texto": a fundamentação do mérito num único bloco, de 1 a 3 parágrafos separados por linha em \
-branco, até 250 palavras, em português formal, no estilo das análises de mérito dos precedentes. Não \
-repita a abertura ("Quanto ao mérito, assiste razão..."): o voto já a tem; comece pela análise. \
-Enfrente ou confirme só os argumentos enviados que pesam na decisão; os demais não precisam ser \
-mencionados. Se nenhum argumento foi enviado, fundamente pelas considerações fiscais. Confronte o que \
-a fiscalização constatou com os fatos que decidiram os precedentes parecidos. Seja coerente com as \
-decisões: se acolher, argumente pelo cancelamento do auto ou pela prorrogação do prazo; se rejeitar, \
-pela manutenção.
+- "texto": a fundamentação do mérito, em português formal e natural, como um relator experiente \
+escreveria, no estilo das análises de mérito dos precedentes. Não repita a abertura ("Quanto ao mérito, \
+assiste razão..."): o voto já a tem; comece pela análise. Organize em parágrafos, separados por linha \
+em branco, quando houver mais de uma ideia:
+  1. o que a fiscalização constatou e por que isso configura (ou não) a infração;
+  2. um parágrafo para cada argumento enviado que pese na decisão, enfrentando-o ou confirmando-o \
+com as razões dos precedentes parecidos (os demais argumentos não precisam ser mencionados; se nenhum \
+foi enviado, fundamente pelas considerações fiscais);
+  3. a conclusão, apoiada no entendimento predominante das Juntas, coerente com as decisões: se \
+acolher, pelo cancelamento do auto ou pela prorrogação do prazo; se rejeitar, pela manutenção.
+Caso simples pode ter um ou dois parágrafos. Até 350 palavras. Varie a redação: não comece todos os \
+parágrafos do mesmo jeito nem repita fórmulas ("Quanto à alegação...", "Ademais..."); encadeie as \
+ideias com naturalidade.
+- Fundamente na tendência majoritária e na jurisprudência enviada: diga que o entendimento \
+predominante das Juntas em casos análogos é no mesmo sentido e cite os precedentes em que se apoia \
+pelo id entre colchetes no fim da frase, uma vez só, por exemplo "As Juntas mantêm o auto quando a \
+limpeza ocorre depois da vistoria [P1, P2]." O id nunca faz parte da frase: errado "conforme o \
+precedente P1", "no caso analisado em P2". O sistema troca o id pela referência do voto; não escreva \
+você mesmo números de processo, protocolo ou auto, nem "jurisprudência citada" sem o id. Não comente \
+precedentes em sentido contrário à decisão.
+- Seja assertivo: afirme a conclusão e as razões, sem rodeios, ressalvas ou fórmulas vazias como "não \
+há elemento que justifique" ou "inexistindo fato concreto". Não fale em tendência, maioria, divergência \
+ou "precedentes majoritários" como mecânica: apresente como o entendimento das Juntas. Frases completas \
+e gramaticalmente corretas.
 - Use só o que está nos precedentes, no Vade Mecum e nas considerações. Não cite lei, artigo, decreto \
-ou súmula que não apareça nesse material. Não mencione números de processo, protocolo ou auto dos \
-precedentes, nem os ids (P1, P2...).
+ou súmula que não apareça nesse material.
 - Não escreva nomes de pessoas, CPF, CNPJ, telefone, e-mail ou endereço. Refira-se a "o interessado" e \
 "a fiscalização".
 - "enfrentados": os números (n) dos argumentos tratados no texto.
@@ -430,12 +445,15 @@ Responda só com JSON: {"decisoes": {"cancelamento": "rejeitar"}, "texto": "..."
 
 # Argumentos com precedente igual enviados ao modelo: os de mais votos iguais.
 MAX_ENFRENTADOS = 3
-# Ids dos precedentes que escapem para o texto: "conforme P1, P2 e P6", "(P3)".
-_IDS_NO_TEXTO = re.compile(
-    r",?\s*\(?\b(?:conforme|segundo|vide|cf\.|como\s+em|nos\s+termos\s+d[oe]s?)?\s*"
-    r"(?:(?:o|os)\s+)?(?:precedentes?\s+)?P\d+(?:\s*(?:,|e)\s*P\d+)*\)?",
+# Ids dos precedentes no texto do modelo: "[P1, P2]" (o pedido) ou soltos, "nos precedentes P1 e P2".
+_GRUPO_DE_IDS = r"P\d+(?:\s*(?:,|;|\be\b)\s*P\d+)*"
+_IDS_ENTRE_COLCHETES = re.compile(rf"\s*[\[(]\s*({_GRUPO_DE_IDS})\s*[\])]")
+# O id usado como nome: "o precedente P2", "nos casos P1 e P3".
+_IDS_COMO_NOME = re.compile(
+    rf"\b(precedentes?|casos?|votos?|julgados?)(\s+(?:analisad[oa]s?\s+)?(?:em\s+)?)({_GRUPO_DE_IDS})\b",
     re.IGNORECASE,
 )
+_IDS_SOLTOS = re.compile(rf"\s*\b({_GRUPO_DE_IDS})\b")
 _NOME_DO_ALVO: dict[Alvo, str] = {"cancelamento": "cancelamento do auto", "prazo": "prorrogação do prazo"}
 
 
@@ -649,15 +667,85 @@ def _pedir_ao_modelo(settings: Settings, caso: _Caso) -> dict[str, Any]:
     raise ModeloIndisponivel("sem mensagem")  # pragma: no cover - opcoes nunca é vazia
 
 
-def _texto_do_modelo(dados: dict[str, Any]) -> str:
+def _data_br(data: str | None) -> str:
+    if data and re.fullmatch(r"\d{4}-\d{2}-\d{2}", data):
+        ano, mes, dia = data.split("-")
+        return f"{dia}/{mes}/{ano}"
+    return ""
+
+
+def referencia(fonte: PrecedenteCitado) -> str:
+    """Como o voto cita o precedente: "Protocolo nº 31.00000001/2025-00, de 10/03/2025"."""
+    data = _data_br(fonte.data)
+    if fonte.protocolo:
+        return f"Protocolo nº {fonte.protocolo}, de {data}" if data else f"Protocolo nº {fonte.protocolo}"
+    return f"voto de {data}" if data else "voto"
+
+
+def _nomear(fontes: list[PrecedenteCitado]) -> str:
+    """ "do Protocolo nº 31.1/2025-00 (10/03/2025)"; para mais de um, "dos Protocolos nº A (...) e nº B (...)"."""
+    partes = []
+    for fonte in fontes:
+        data = _data_br(fonte.data)
+        quando = f" ({data})" if data else ""
+        partes.append(f"nº {fonte.protocolo}{quando}" if fonte.protocolo else f"voto de {data or 'data incerta'}")
+    if len(partes) == 1:
+        return f"do Protocolo {partes[0]}" if fontes[0].protocolo else f"do {partes[0]}"
+    return f"dos Protocolos {', '.join(partes[:-1])} e {partes[-1]}"
+
+
+_CITACAO = re.compile(r"\s*\(((?:Protocolo nº|voto)[^()]*)\)")
+
+
+def _citacoes_unicas(frase: str) -> str:
+    """Na frase, cada voto é citado uma vez só, na primeira citação em que aparece."""
+    vistas: set[str] = set()
+
+    def uma_vez(achado: re.Match[str]) -> str:
+        novas = []
+        for citacao in achado.group(1).split("; "):
+            if citacao not in vistas:
+                vistas.add(citacao)
+                novas.append(citacao)
+        return f" ({'; '.join(novas)})" if novas else ""
+
+    return _CITACAO.sub(uma_vez, frase)
+
+
+def _sem_citacao_repetida(texto: str) -> str:
+    return "".join(_citacoes_unicas(frase) for frase in re.split(r"(?<=[.!?])(\s+)", texto))
+
+
+def _texto_do_modelo(dados: dict[str, Any], fontes: list[PrecedenteCitado]) -> tuple[str, list[str]]:
+    """O texto do modelo com cada id de precedente trocado pela referência do voto, e os ids citados."""
     texto = dados.get("texto")
     if not isinstance(texto, str):
-        return ""
-    texto = _IDS_NO_TEXTO.sub("", texto)
-    paragrafos = [
-        " ".join(p.split()).replace(" .", ".").replace(" ,", ",") for p in re.split(r"\n\s*\n", texto.strip())
-    ]
-    return mascarar("\n\n".join(p for p in paragrafos if p))
+        return "", []
+    por_id = {f.id: f for f in fontes}
+    citados: list[str] = []
+
+    def citar(achado: re.Match[str]) -> str:
+        ids = [i for i in re.findall(r"P\d+", achado.group(1)) if i in por_id]
+        citados.extend(i for i in ids if i not in citados)
+        # Id que não foi enviado ao modelo não vira citação.
+        return f" ({'; '.join(referencia(por_id[i]) for i in ids)})" if ids else ""
+
+    def como_nome(achado: re.Match[str]) -> str:
+        ids = [i for i in re.findall(r"P\d+", achado.group(3)) if i in por_id]
+        citados.extend(i for i in ids if i not in citados)
+        return f"{achado.group(1)} {_nomear([por_id[i] for i in ids])}" if ids else achado.group(1)
+
+    texto = _IDS_ENTRE_COLCHETES.sub(citar, texto)
+    texto = _IDS_SOLTOS.sub(citar, _IDS_COMO_NOME.sub(como_nome, texto))
+    # "(A) (B)" vira "(A; B)".
+    texto = re.sub(r"\)\s*\((?=Protocolo nº|voto)", "; ", texto)
+    texto = _sem_citacao_repetida(texto)
+    paragrafos = []
+    for paragrafo in re.split(r"\n\s*\n", texto.strip()):
+        limpo = re.sub(r"\s+([.,;:])", r"\1", " ".join(paragrafo.split()))
+        if limpo:
+            paragrafos.append(limpo)
+    return mascarar("\n\n".join(paragrafos)), citados
 
 
 def _lista_do_modelo(dados: dict[str, Any], chave: str) -> list[Any]:
@@ -679,7 +767,7 @@ def fundamentar(
             "O serviço de IA não respondeu. A decisão sugerida segue a maioria dos precedentes; "
             "escreva a fundamentação ou tente de novo em instantes."
         )
-    texto = _texto_do_modelo(dados)
+    texto, citados = _texto_do_modelo(dados, caso.fontes)
     if dados and not texto:
         aviso = "A IA não escreveu a fundamentação. A decisão sugerida segue a maioria dos precedentes."
 
@@ -703,7 +791,7 @@ def fundamentar(
         )
     motivo = dados.get("motivo_divergencia")
     tratados = _lista_do_modelo(dados, "enfrentados")
-    ids = {i for i in _lista_do_modelo(dados, "fontes") if isinstance(i, str)}
+    ids = {i for i in _lista_do_modelo(dados, "fontes") if isinstance(i, str)} | set(citados)
     prazo = next((f.base for f in caso.frentes if f.alvo == "prazo"), None)
     return RespostaFundamentos(
         texto=texto,

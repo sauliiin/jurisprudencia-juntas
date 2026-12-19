@@ -18,7 +18,7 @@ from api.main import create_app
 from api.relator import merito
 from api.relator.acervo_merito import chave_infracao, desfecho, dias_prorrogados, pedido_do_assunto, precedente
 from api.relator.argumentos import classificar
-from api.relator.schemas import PedidoFundamentos
+from api.relator.schemas import PedidoFundamentos, PrecedenteCitado
 from api.services import llm
 from api.services.llm import ModeloIndisponivel
 
@@ -494,11 +494,36 @@ def test_so_os_argumentos_de_mais_votos_iguais_vao_ao_modelo(
     assert '<argumento n="2"' not in _enviado(modelo)
 
 
-def test_ids_dos_precedentes_saem_do_texto(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    texto = "Não prospera, conforme P5. É rechaçada (P4).\n\nPor fim, conforme os precedentes P8 e P9, não cabe."
-    _usar_modelo(monkeypatch, {"decisoes": {}, "texto": texto})
+def test_ids_dos_precedentes_viram_citacao(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    texto = (
+        "Nos precedentes P1 e P2, situações análogas levaram à manutenção. É o entendimento das Juntas [P1] [P1].\n\n"
+        "Por fim, cabe o prazo [P9]."
+    )
+    _usar_modelo(monkeypatch, {"decisoes": {}, "texto": texto, "fontes": []})
     corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
-    assert corpo["texto"] == "Não prospera. É rechaçada.\n\nPor fim, não cabe."
+    p1, p2 = (f"Protocolo nº {f['protocolo']}, de 10/03/2025" for f in corpo["fontes"][:2])
+    assert corpo["texto"] == (
+        f"Nos precedentes dos Protocolos nº {p1[13:].replace(', de ', ' (')}) e nº {p2[13:].replace(', de ', ' (')}), "
+        "situações análogas levaram à manutenção. "
+        f"É o entendimento das Juntas ({p1}).\n\nPor fim, cabe o prazo."
+    )
+    # Os citados no texto contam como fontes, mesmo sem o modelo listá-los.
+    assert [f["id"] for f in corpo["fontes"]] == ["P1", "P2"]
+
+
+@pytest.mark.parametrize(
+    ("protocolo", "data", "esperado"),
+    [
+        ("31.1/2025-00", "2025-03-10", "Protocolo nº 31.1/2025-00, de 10/03/2025"),
+        ("31.1/2025-00", None, "Protocolo nº 31.1/2025-00"),
+        ("", "2025-03-10", "voto de 10/03/2025"),
+    ],
+)
+def test_referencia_do_precedente(protocolo: str, data: str | None, esperado: str) -> None:
+    fonte = PrecedenteCitado(
+        id="P1", file_id="x", protocolo=protocolo, data=data, desfecho="mantido", trecho="", drive_view_url=None
+    )
+    assert merito.referencia(fonte) == esperado
 
 
 def test_consideracoes_parecidas_dao_a_tendencia(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
