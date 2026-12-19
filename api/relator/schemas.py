@@ -26,6 +26,9 @@ class AutoLido(BaseModel):
     local_constatacao: str
     data_lavratura: date | None = Field(description="Data da constatação (ou da vistoria, no SIF legado).")
     prazo_defesa_dias: int | None = Field(description="Prazo de defesa impresso no auto.")
+    prazo_cumprimento_dias: int | None = Field(
+        default=None, description="Prazo para cumprimento das exigências; só no auto de notificação (AN)."
+    )
 
 
 class TrechoOcultar(BaseModel):

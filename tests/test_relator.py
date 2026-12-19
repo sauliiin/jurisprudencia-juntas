@@ -167,6 +167,8 @@ def test_auto_lido_do_pdf(cliente: TestClient) -> None:
         "local_constatacao": "RUA DAS FLORES, 10",
         "data_lavratura": "2026-09-10",
         "prazo_defesa_dias": 15,
+        # auto de infração: sem prazo para cumprimento
+        "prazo_cumprimento_dias": None,
     }
     # o autuado não volta: o voto não precisa dele
     assert "PADARIA" not in r.text

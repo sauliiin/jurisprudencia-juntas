@@ -41,6 +41,7 @@ def ler_auto_pdf(conteudo: bytes) -> AutoLido:
         local_constatacao=dados.local_constatacao,
         data_lavratura=dados.data_lavratura,
         prazo_defesa_dias=dados.prazo_defesa_dias,
+        prazo_cumprimento_dias=dados.prazo_cumprimento_dias,
     )
 
 

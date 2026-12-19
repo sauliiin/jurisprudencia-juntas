@@ -1,4 +1,4 @@
 # Rotas do relator (/api/relator/*): leitura do PDF do auto e do Relatório de Vistoria. Só o Lambda
 # do relator e os testes levam o pacote (e o pdfplumber); a API do acervo e a imagem Docker não.
 -r requirements-api.txt
-autos-pbh @ git+https://github.com/sauliiin/jurisprudencia-extrator@autos-pbh-v0.1.0#subdirectory=autos_pbh
+autos-pbh @ git+https://github.com/sauliiin/jurisprudencia-extrator@autos-pbh-v0.2.0#subdirectory=autos_pbh
