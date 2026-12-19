@@ -312,12 +312,17 @@ sobre o pdfplumber) não cabe no pacote da busca. A API do acervo nunca importa 
 | `POST /api/relator/relatorio-vistoria` | Lê as considerações fiscais do Relatório de Vistoria; o nome do fiscal vira `XXXXXX` e o contato do denunciante volta como trecho sugerido para ocultar |
 | `POST /api/relator/anonimizar` | Sugere trechos a ocultar (denunciante, fiscal, servidor). Só volta o que existe no texto, letra por letra; o relator decide cada um |
 | `POST /api/relator/resumo` | Lista os argumentos da defesa, sem inventar nada; matéria de ordem pessoal vira um item só, no fim |
+| `GET /api/relator/precedentes` | Votos de 1ª instância com o mesmo pedido e a mesma infração: contagem por resultado, lista filtrável (deferidos, indeferidos, não conhecidos) e, para cada pedido, os argumentos mais comuns com quanto cada um foi acolhido |
+| `POST /api/relator/fundamentos` | Para cada argumento da defesa, a maioria dos precedentes, a decisão sugerida e o parágrafo da fundamentação, com as fontes |
+
+As duas últimas leem o índice e por isso ficam na função da busca, não na do relator.
 
 - Os PDFs chegam como `application/pdf` (415 se não), com limite de tamanho (413) e de páginas; ficam em memória,
   não são gravados e o conteúdo não vai para o log. PDF ilegível dá 422.
 - Antes do modelo, CPF, CNPJ, telefone e e-mail viram marcadores. O site já manda o texto mascarado; a API
   mascara de novo.
-- O modelo não decide o mérito nem a tempestividade: a tempestividade é calculada em código, no site.
+- A tempestividade é calculada em código, no site; o modelo nunca a decide. No mérito, o modelo sugere a
+  decisão seguindo a maioria dos precedentes e só diverge apontando o fato concreto; o relator decide.
 - As rotas com IA aceitam 1 requisição por segundo (rajada de 3) no API Gateway; a CORS só libera o site do
   voto-assistente. Se o serviço de IA não responder, tenta o modelo reserva e, por fim, devolve 503.
 
@@ -342,6 +347,39 @@ cada item antes de gerar o voto.
 
 ```bash
 JURIS_LLM_API_KEY=SUA_CHAVE python avaliar_relator.py --saida avaliacao/resultado_relator.json
+```
+
+### Mérito a partir dos precedentes
+
+O índice guarda, para cada voto de 1ª instância, o pedido lido do assunto (cancelamento, prazo ou os dois) e a
+infração de cada auto (tabela `pedidos`). Dos 4.712 votos em que dá para ler a defesa, a análise de mérito e o
+desfecho, guarda também esses trechos e os tipos de argumento (tabela `merito`). A consulta usa só votos com **o mesmo pedido e a
+mesma infração**: prazo e cancelamento são decididos de forma muito diferente, e outra infração da mesma lei não
+serve de precedente. A infração vale como a mesma quando o texto é igual ou quando um dos dois veio cortado e o
+outro começa por ele.
+
+Para cada argumento, o código conta os precedentes com o mesmo tipo de argumento e quantos acolheram o pedido; a
+maioria é a tendência. O modelo recebe a tendência, até três trechos desses votos, o tópico do Vade Mecum e as
+considerações fiscais, e escreve o parágrafo. Se contrariar a maioria, precisa dizer por quê, e a resposta marca
+a divergência.
+
+[avaliar_merito.py](avaliar_merito.py) mede a contagem em todos os votos, sem o próprio voto na base
+([avaliacao/contagem_merito.json](avaliacao/contagem_merito.json)):
+
+| Pedido | Votos | Acolhidos | Sempre negar | Maioria da infração | Maioria do argumento |
+| --- | --- | --- | --- | --- | --- |
+| Prazo | 2.022 | 31% | 68,6% | 84,3% | 83,9% |
+| Cancelamento | 3.296 | 18% | 82,5% | 82,1% | 81,8% |
+
+No prazo, a maioria dos precedentes acerta bem mais que negar sempre. No cancelamento, não: a maioria nega, e a
+contagem quase nunca acolhe (revocação de 9,5%). Numa rodada com o modelo em 40 votos sorteados, metade
+acolhidos, o modelo seguiu a maioria em todos ([avaliacao/resultado_merito.json](avaliacao/resultado_merito.json),
+feita antes da regra do mesmo pedido): acertou 18 de 20 no prazo e 11 de 20 no cancelamento, sem acolher nenhum
+indevidamente e sem citar norma fora do material. O cancelamento ainda depende do relator.
+
+```bash
+python avaliar_merito.py --saida avaliacao/contagem_merito.json             # só a contagem
+JURIS_LLM_API_KEY=SUA_CHAVE python avaliar_merito.py --com-ia 40 --saida avaliacao/resultado_merito.json
 ```
 
 ## Arquitetura
@@ -613,7 +651,7 @@ logs:
 ## Testes e qualidade
 
 ```bash
-pytest --cov          # 309 testes, 98% de cobertura em api/ e mcp_server/
+pytest --cov          # 350 testes, 98% de cobertura em api/ e mcp_server/
 ruff check . && ruff format --check .
 mypy                  # modo estrito no agente, no servidor MCP e na avaliação
 ```
@@ -662,8 +700,10 @@ api/                  API FastAPI (rotas, serviço de busca, schemas, config, ge
 api/agente/           agente: as quatro ferramentas e o loop com limites e guardrails
 mcp_server/           as mesmas ferramentas num servidor MCP (stdio)
 avaliar_agente.py     avaliação do agente; gabarito e resultados em avaliacao/
-api/relator/          relator assistente: leitura de PDFs, máscara, trechos a ocultar e resumo da defesa
+api/relator/          relator assistente: leitura de PDFs, máscara, trechos a ocultar, resumo da defesa e mérito
+api/routes/merito.py  precedentes e fundamentação do mérito (na função da busca, que tem o índice)
 avaliar_relator.py    avaliação do relator assistente; casos e resultado em avaliacao/
+avaliar_merito.py     avaliação do mérito a partir dos precedentes; resultado em avaliacao/
 infra/aws/            infraestrutura como código (CloudFormation/SAM) e build do pacote do Lambda
 tests/                testes da API (pytest)
 site_publico/         site: busca, detalhe, páginas Sobre e IA, pareceres, legislação, Pergunte e Agente

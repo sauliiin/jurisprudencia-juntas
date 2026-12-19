@@ -42,7 +42,9 @@ no Lambda (até 10 GB) ou EFS.
 junto com o índice, passaria dos 250 MB do pacote. A função `omniailab-relator` leva só FastAPI e o leitor
 (~66 MB), não tem o índice e tem permissão só para ler a chave do serviço de IA no SSM. O CloudFront manda
 `/api/relator/*` para ela, sem cache; o API Gateway limita as rotas com IA a 1 requisição por segundo
-(rajada de 3), e um alarme avisa por e-mail quando ela falha.
+(rajada de 3), e um alarme avisa por e-mail quando ela falha. As duas rotas do mérito (`GET /api/relator/precedentes` e
+`POST /api/relator/fundamentos`) são exceção: leem o índice e por isso ficam na função da busca; o API Gateway
+encaminha o GET pela rota `/api/{proxy+}` e o POST por rota própria, também com 1 requisição por segundo.
 
 ## Primeira implantação
 

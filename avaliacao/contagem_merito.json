@@ -1,0 +1,47 @@
+{
+  "contagem": {
+    "cancelamento": {
+      "taxa_acolhidos": 0.175,
+      "sempre_negar": {
+        "casos": 3296,
+        "acerto": 0.825,
+        "acolher_precisao": 0.0,
+        "acolher_revocacao": 0.0
+      },
+      "maioria_da_infracao": {
+        "casos": 3296,
+        "acerto": 0.821,
+        "acolher_precisao": 0.455,
+        "acolher_revocacao": 0.095
+      },
+      "maioria_do_argumento": {
+        "casos": 3296,
+        "acerto": 0.818,
+        "acolher_precisao": 0.414,
+        "acolher_revocacao": 0.095
+      }
+    },
+    "prazo": {
+      "taxa_acolhidos": 0.314,
+      "sempre_negar": {
+        "casos": 2022,
+        "acerto": 0.686,
+        "acolher_precisao": 0.0,
+        "acolher_revocacao": 0.0
+      },
+      "maioria_da_infracao": {
+        "casos": 2022,
+        "acerto": 0.843,
+        "acolher_precisao": 0.769,
+        "acolher_revocacao": 0.715
+      },
+      "maioria_do_argumento": {
+        "casos": 2022,
+        "acerto": 0.839,
+        "acolher_precisao": 0.764,
+        "acolher_revocacao": 0.707
+      }
+    }
+  },
+  "gerado_em": "2026-12-19T00:53:24+00:00"
+}

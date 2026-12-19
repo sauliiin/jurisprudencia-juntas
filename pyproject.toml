@@ -49,10 +49,12 @@ files = [
     "api/routes/agente.py",
     "api/relator",
     "api/routes/relator.py",
+    "api/routes/merito.py",
     "api/lambda_relator.py",
     "mcp_server",
     "avaliar_agente.py",
     "avaliar_relator.py",
+    "avaliar_merito.py",
 ]
 strict = true
 plugins = ["pydantic.mypy"]

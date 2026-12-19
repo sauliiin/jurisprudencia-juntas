@@ -19,6 +19,7 @@ from api import __version__, erros
 from api.config import Settings, get_settings
 from api.logs import configurar_logs, request_id
 from api.routes import acervo, agente, pergunta, saude
+from api.routes import merito as rotas_merito
 
 log = logging.getLogger("api")
 
@@ -95,6 +96,7 @@ def create_app(settings: Settings | None = None, *, relator: bool = False) -> Fa
     app.include_router(acervo.router)
     app.include_router(pergunta.router)
     app.include_router(agente.router)
+    app.include_router(rotas_merito.router)
 
     if settings.servir_site:
         # Mesma estrutura do GitHub Pages: o site acha ../site_data/ como lá.

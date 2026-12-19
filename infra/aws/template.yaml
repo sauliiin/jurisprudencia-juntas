@@ -163,6 +163,10 @@ Resources:
         "POST /api/relator/relatorio-vistoria":
           ThrottlingRateLimit: 5
           ThrottlingBurstLimit: 10
+        # Mérito: a fundamentação chama o modelo; os precedentes (GET) seguem o limite da busca.
+        "POST /api/relator/fundamentos":
+          ThrottlingRateLimit: 1
+          ThrottlingBurstLimit: 3
 
   ApiFunction:
     Type: AWS::Serverless::Function
@@ -188,7 +192,8 @@ Resources:
           JURIS_LLM_TIMEOUT: "12"
           JURIS_AGENTE_MODELO: !Ref AgenteModelo
           JURIS_AGENTE_TEMPO: "24"
-          # Os precedentes do site do relator (GitHub Pages) consultam /api/search direto do navegador.
+          # O site do relator (GitHub Pages) consulta os precedentes e a fundamentação do mérito
+          # direto do navegador: as duas rotas leem o índice, que fica nesta função.
           JURIS_CORS_ORIGINS: https://sauliiin.github.io
       Policies:
         - SSMParameterReadPolicy:
@@ -207,6 +212,14 @@ Resources:
           Properties:
             ApiId: !Ref HttpApi
             Path: /api/agente
+            Method: POST
+        # GET /api/relator/precedentes chega pela rota /api/{proxy+}; o preflight do POST abaixo,
+        # pelo OPTIONS /api/relator/{proxy+} da função do relator.
+        Fundamentos:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/relator/fundamentos
             Method: POST
         Api:
           Type: HttpApi

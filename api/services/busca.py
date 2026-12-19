@@ -60,6 +60,11 @@ def _drive(file_id: str, sufixo: str) -> str:
     return f"https://drive.google.com/file/d/{quote(file_id, safe='')}/{sufixo}"
 
 
+def link_do_drive(file_id: str) -> str:
+    """Link de visualização do arquivo público no Google Drive."""
+    return _drive(file_id, "view")
+
+
 def _ext(nome: str) -> str:
     return Path(nome).suffix.lower().lstrip(".")
 

@@ -21,6 +21,7 @@ import time
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
+from api.relator.acervo_merito import chave_infracao, pedido_do_assunto, precedente
 from api.services.resultados import grupo, resultado_exibido
 
 SCHEMA = """
@@ -59,6 +60,33 @@ CREATE VIRTUAL TABLE votos_fts USING fts5(
     assunto,
     texto,
     autos_texto,
+    tokenize = 'unicode61 remove_diacritics 2'
+);
+-- Votos de 1ª instância por pedido e infração, com ou sem mérito analisado: a lista de precedentes
+-- do relator assistente, filtrada pelo resultado (deferido, indeferido, não conhecido).
+CREATE TABLE pedidos (
+    file_id   TEXT NOT NULL,
+    pedido    TEXT NOT NULL,
+    infracao  TEXT NOT NULL,
+    PRIMARY KEY (file_id, infracao)
+);
+CREATE INDEX pedidos_pedido_infracao ON pedidos (pedido, infracao);
+-- Votos de 1ª instância com mérito analisado, para o relator assistente (api/relator/merito.py).
+CREATE TABLE merito (
+    file_id     TEXT PRIMARY KEY,
+    pedido      TEXT NOT NULL,
+    infracao    TEXT NOT NULL,
+    tipos       TEXT NOT NULL,
+    cancelou    INTEGER,
+    prorrogou   INTEGER,
+    dias        INTEGER,
+    defesa      TEXT NOT NULL,
+    merito      TEXT NOT NULL
+);
+CREATE INDEX merito_pedido_infracao ON merito (pedido, infracao);
+CREATE VIRTUAL TABLE merito_fts USING fts5(
+    defesa,
+    content = 'merito',
     tokenize = 'unicode61 remove_diacritics 2'
 );
 """
@@ -148,6 +176,40 @@ def _autos_texto(autos: Iterable[dict]) -> str:
     return "\n".join(" ".join(str(auto[c]) for c in campos if auto.get(c)) for auto in autos)
 
 
+def _gravar_pedidos(con: sqlite3.Connection, file_id: str, registro: dict, autos: list[dict]) -> None:
+    """O pedido do assunto e cada infração dos autos do voto, para listar os precedentes."""
+    pedido = pedido_do_assunto(registro.get("assunto") or "")
+    if pedido is None:
+        return
+    infracoes = {chave_infracao(str(auto["infracao"])) for auto in autos if auto.get("infracao")}
+    con.executemany(
+        "INSERT INTO pedidos VALUES (?, ?, ?)", [(file_id, pedido, infracao) for infracao in infracoes if infracao]
+    )
+
+
+def _gravar_merito(
+    con: sqlite3.Connection, file_id: str, registro: dict, auto: dict, grupo_resultado: str | None
+) -> None:
+    """O voto como precedente de mérito, se der para ler pedido, defesa, análise e desfecho."""
+    p = precedente(registro.get("texto") or "", registro.get("assunto") or "", grupo_resultado or "")
+    if p is None or not auto.get("infracao"):
+        return
+    con.execute(
+        "INSERT INTO merito VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            file_id,
+            p.pedido,
+            chave_infracao(str(auto["infracao"])),
+            " ".join(p.tipos),
+            p.desfecho.cancelou,
+            p.desfecho.prorrogou,
+            p.desfecho.dias,
+            p.defesa,
+            p.merito,
+        ),
+    )
+
+
 def gerar_indice(
     registros: Iterable[dict],
     saida: Path,
@@ -173,6 +235,7 @@ def gerar_indice(
             # O autuado não entra no índice público, mesmo que venha num JSONL antigo.
             for auto in autos:
                 auto.pop("autuado", None)
+            grupo_resultado = grupo(resultado_exibido(registro.get("nome_arquivo"), resultados.get(file_id)))
             con.execute(
                 "INSERT INTO votos VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
@@ -186,7 +249,7 @@ def gerar_indice(
                     data_da_decisao(registro.get("texto") or ""),
                     resultados.get(file_id),
                     # O grupo do filtro "Resultado" segue a etiqueta do site (nome do arquivo primeiro).
-                    grupo(resultado_exibido(registro.get("nome_arquivo"), resultados.get(file_id))),
+                    grupo_resultado,
                     registro.get("drive_file_id_publico"),
                     arquivos.get(file_id),
                 ),
@@ -219,7 +282,11 @@ def gerar_indice(
                     _autos_texto(autos),
                 ),
             )
+            if registro.get("instancia") == "1a_instancia" and autos:
+                _gravar_pedidos(con, file_id, registro, autos)
+                _gravar_merito(con, file_id, registro, autos[0], grupo_resultado)
             total += 1
+        con.execute("INSERT INTO merito_fts(rowid, defesa) SELECT rowid, defesa FROM merito")
         con.executemany(
             "INSERT INTO meta VALUES (?, ?)",
             [
@@ -230,6 +297,7 @@ def gerar_indice(
             ],
         )
         con.execute("INSERT INTO votos_fts(votos_fts) VALUES ('optimize')")
+        con.execute("INSERT INTO merito_fts(merito_fts) VALUES ('optimize')")
         con.commit()
     finally:
         con.close()

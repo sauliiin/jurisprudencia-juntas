@@ -100,6 +100,16 @@ def test_pacote_do_relator_leva_o_autos_pbh() -> None:
     assert "pdfplumber" in (RAIZ / "infra/aws/requirements-lambda-relator.txt").read_text(encoding="utf-8")
 
 
+def test_merito_do_relator_fica_na_funcao_do_indice(template: dict) -> None:
+    eventos = template["Resources"]["ApiFunction"]["Properties"]["Events"]
+    caminhos = {(e["Properties"]["Method"], e["Properties"]["Path"]) for e in eventos.values()}
+    # Precedentes (GET) pela rota geral; a fundamentação (POST, com IA) com rota e limite próprios.
+    assert ("GET", "/api/{proxy+}") in caminhos
+    assert ("POST", "/api/relator/fundamentos") in caminhos
+    limites = template["Resources"]["HttpApi"]["Properties"]["RouteSettings"]
+    assert limites["POST /api/relator/fundamentos"]["ThrottlingRateLimit"] <= 1
+
+
 def test_busca_liberada_para_o_site_do_relator(template: dict) -> None:
     variaveis = template["Resources"]["ApiFunction"]["Properties"]["Environment"]["Variables"]
     assert variaveis["JURIS_CORS_ORIGINS"] == "https://sauliiin.github.io"

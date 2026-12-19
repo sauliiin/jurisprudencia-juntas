@@ -70,3 +70,98 @@ class RespostaResumo(BaseModel):
     observacao: str | None = Field(
         default=None, description="Aviso ao relator: texto que não é defesa, ilegível ou com instruções à IA."
     )
+
+
+# ---------- Mérito: precedentes e fundamentação ----------
+
+Pedido = Literal["cancelamento", "prazo", "ambos"]
+Alvo = Literal["cancelamento", "prazo"]
+Decisao = Literal["acolher", "rejeitar"]
+Resultado = Literal["deferido", "indeferido", "nao_conhecido"]
+MAX_ARGUMENTOS = 8
+
+
+class PrecedenteCitado(BaseModel):
+    id: str = Field(description="Identificador usado pelo modelo (P1, P2...).")
+    file_id: str
+    protocolo: str
+    data: str | None
+    desfecho: Literal["cancelado", "mantido", "prorrogado", "prazo negado"]
+    trecho: str = Field(description="Início da análise de mérito do voto.")
+    drive_view_url: str | None
+
+
+class ArgumentoComum(BaseModel):
+    tipo: str
+    rotulo: str
+    votos: int = Field(description="Votos da base com esse argumento.")
+    acolhidos: int = Field(description="Quantos desses cancelaram o auto ou prorrogaram o prazo.")
+    exemplo: PrecedenteCitado | None
+
+
+class Painel(BaseModel):
+    alvo: Alvo
+    votos: int = Field(description="Votos com o mesmo pedido e a mesma infração.")
+    acolhidos: int
+    dias_mais_comuns: int | None = Field(description="Prorrogação mais concedida, em dias (só para prazo).")
+    argumentos: list[ArgumentoComum]
+
+
+class CasoPrecedente(BaseModel):
+    file_id: str
+    protocolo: str
+    data: str | None
+    resultado: str | None = Field(description="Resultado como aparece no site do acervo.")
+    grupo: Resultado
+    drive_view_url: str | None
+
+
+class Contagem(BaseModel):
+    deferido: int
+    indeferido: int
+    nao_conhecido: int
+
+
+class RespostaPrecedentes(BaseModel):
+    contagem: Contagem = Field(description="Votos com o mesmo pedido e a mesma infração, por resultado.")
+    filtro: Resultado | None
+    total: int = Field(description="Votos no filtro escolhido (todos, se nenhum).")
+    casos: list[CasoPrecedente] = Field(description="Uma página do filtro, dos mais recentes.")
+    paineis: list[Painel] = Field(description="Por alvo do pedido: quantos acolheram e os argumentos mais comuns.")
+
+
+class PedidoFundamentos(BaseModel):
+    infracao: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=1000)]
+    pedido: Pedido
+    argumentos: Annotated[
+        list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=1500)]],
+        Field(min_length=1, max_length=MAX_ARGUMENTOS),
+    ]
+    consideracoes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_CONSIDERACOES)] = ""
+
+
+class Fundamento(BaseModel):
+    argumento: str
+    alvo: Alvo = Field(description="O que o argumento sustenta: o cancelamento ou o prazo.")
+    tipos: list[str]
+    precedentes: int = Field(description="Votos usados na contagem.")
+    acolhidos: int
+    tendencia: Decisao = Field(description="A maioria dos precedentes (calculada em código).")
+    decisao: Decisao
+    diverge: bool = Field(description="A decisão sugerida contraria a maioria dos precedentes.")
+    motivo_divergencia: str | None
+    paragrafo: str
+    fontes: list[PrecedenteCitado]
+    vade_mecum: list[str] = Field(description="Tópicos do Vade Mecum enviados ao modelo.")
+
+
+class Sugestao(BaseModel):
+    cancelar: bool
+    prorrogar: bool
+    dias: int | None
+
+
+class RespostaFundamentos(BaseModel):
+    fundamentos: list[Fundamento]
+    sugestao: Sugestao
+    aviso: str | None = None
