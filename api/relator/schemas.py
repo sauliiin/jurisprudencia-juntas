@@ -27,7 +27,7 @@ class AutoLido(BaseModel):
     data_lavratura: date | None = Field(description="Data da constatação (ou da vistoria, no SIF legado).")
     prazo_defesa_dias: int | None = Field(description="Prazo de defesa impresso no auto.")
     prazo_cumprimento_dias: int | None = Field(
-        default=None, description="Prazo para cumprimento das exigências; só no auto de notificação (AN)."
+        default=None, description="Prazo para cumprimento das exigências; só no auto de notificação (AN); 0 = imediato."
     )
 
 
