@@ -81,11 +81,13 @@ CREATE TABLE merito (
     prorrogou   INTEGER,
     dias        INTEGER,
     defesa      TEXT NOT NULL,
-    merito      TEXT NOT NULL
+    merito      TEXT NOT NULL,
+    consideracoes TEXT NOT NULL
 );
 CREATE INDEX merito_pedido_infracao ON merito (pedido, infracao);
 CREATE VIRTUAL TABLE merito_fts USING fts5(
     defesa,
+    consideracoes,
     content = 'merito',
     tokenize = 'unicode61 remove_diacritics 2'
 );
@@ -195,7 +197,7 @@ def _gravar_merito(
     if p is None or not auto.get("infracao"):
         return
     con.execute(
-        "INSERT INTO merito VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO merito VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             file_id,
             p.pedido,
@@ -206,6 +208,7 @@ def _gravar_merito(
             p.desfecho.dias,
             p.defesa,
             p.merito,
+            p.consideracoes,
         ),
     )
 
@@ -286,7 +289,9 @@ def gerar_indice(
                 _gravar_pedidos(con, file_id, registro, autos)
                 _gravar_merito(con, file_id, registro, autos[0], grupo_resultado)
             total += 1
-        con.execute("INSERT INTO merito_fts(rowid, defesa) SELECT rowid, defesa FROM merito")
+        con.execute(
+            "INSERT INTO merito_fts(rowid, defesa, consideracoes) SELECT rowid, defesa, consideracoes FROM merito"
+        )
         con.executemany(
             "INSERT INTO meta VALUES (?, ?)",
             [

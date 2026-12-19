@@ -281,6 +281,25 @@ def test_desfecho_separa_cancelamento_e_prazo() -> None:
     assert desfecho("ambos", "deferido", "DEFIRO EM PARTE o pedido.") is None
 
 
+def test_precedente_guarda_as_consideracoes_fiscais() -> None:
+    texto = _texto(LIMPOU, MANTIDO, "CONHEÇO DA DEFESA e INDEFIRO o pedido.").replace(
+        "O Defendente recorre do seguinte auto.\n",
+        "O Defendente recorre do seguinte auto.\nque fez constar o seguinte em suas considerações\nfiscais:\n"
+        "“Lote com mato alto e entulho.”\n",
+    )
+    p = precedente(texto, "Cancelamento do auto", "indeferido")
+    assert p is not None
+    assert p.consideracoes == "Lote com mato alto e entulho."
+
+
+def test_consulta_pela_defesa_e_pelas_consideracoes() -> None:
+    assert merito.consulta_do_caso("O lote foi limpo.", "Mato alto.") == (
+        'defesa : ("lote"* OR "limpo"*) OR consideracoes : ("mato"* OR "alto"*)'
+    )
+    assert merito.consulta_do_caso("O lote foi limpo.") == 'defesa : ("lote"* OR "limpo"*)'
+    assert merito.consulta_do_caso("é o", "") == ""
+
+
 def test_voto_sem_analise_de_merito_nao_e_precedente() -> None:
     assert precedente(_texto(LIMPOU, "deixo de analisar.", "NÃO CONHEÇO."), "Cancelamento", "indeferido") is None
     assert precedente("texto sem as seções", "Cancelamento", "indeferido") is None
@@ -427,6 +446,9 @@ def test_fundamentos_seguem_a_maioria_dos_precedentes(cliente: TestClient, monke
     assert "[TELEFONE]" in enviado
     assert "99999-8888" not in enviado
     assert 'tendencia="rejeitar"' in enviado
+    assert 'mais_parecidos="5"' in enviado
+    assert "<analise>" in enviado
+    assert (limpeza["semelhantes"], limpeza["semelhantes_acolhidos"]) == (5, 0)
     assert "<vade_mecum" in enviado
 
 

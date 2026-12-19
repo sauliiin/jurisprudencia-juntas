@@ -88,6 +88,7 @@ class PrecedenteCitado(BaseModel):
     data: str | None
     desfecho: Literal["cancelado", "mantido", "prorrogado", "prazo negado"]
     trecho: str = Field(description="Início da análise de mérito do voto.")
+    consideracoes: str = Field(default="", description="Início das considerações fiscais do voto, se houver.")
     drive_view_url: str | None
 
 
@@ -146,6 +147,8 @@ class Fundamento(BaseModel):
     tipos: list[str]
     precedentes: int = Field(description="Votos usados na contagem.")
     acolhidos: int
+    semelhantes: int = Field(description="Votos mais parecidos na defesa e nas considerações (até 15).")
+    semelhantes_acolhidos: int
     tendencia: Decisao = Field(description="A maioria dos precedentes (calculada em código).")
     decisao: Decisao
     diverge: bool = Field(description="A decisão sugerida contraria a maioria dos precedentes.")

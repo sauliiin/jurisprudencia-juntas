@@ -353,25 +353,29 @@ JURIS_LLM_API_KEY=SUA_CHAVE python avaliar_relator.py --saida avaliacao/resultad
 
 O índice guarda, para cada voto de 1ª instância, o pedido lido do assunto (cancelamento, prazo ou os dois) e a
 infração de cada auto (tabela `pedidos`). Dos 4.712 votos em que dá para ler a defesa, a análise de mérito e o
-desfecho, guarda também esses trechos e os tipos de argumento (tabela `merito`). A consulta usa só votos com **o mesmo pedido e a
+desfecho, guarda também esses trechos, as considerações fiscais e os tipos de argumento (tabela `merito`). A consulta usa só votos com **o mesmo pedido e a
 mesma infração**: prazo e cancelamento são decididos de forma muito diferente, e outra infração da mesma lei não
 serve de precedente. A infração vale como a mesma quando o texto é igual ou quando um dos dois veio cortado e o
 outro começa por ele.
 
 Para cada argumento, o código conta os precedentes com o mesmo tipo de argumento e quantos acolheram o pedido; a
-maioria é a tendência. O modelo recebe a tendência, até três trechos desses votos, o tópico do Vade Mecum e as
-considerações fiscais, e escreve o parágrafo. Se contrariar a maioria, precisa dizer por quê, e a resposta marca
+maioria é a tendência. Também conta, entre os 15 mais parecidos com o caso na defesa e nas considerações fiscais
+(busca de texto completo), quantos acolheram. O modelo recebe as duas contagens, os votos mais parecidos (as
+considerações de cada um e a análise de mérito), o tópico do Vade Mecum e as considerações do caso, e escreve o
+parágrafo, a favor do cancelamento ou da prorrogação quando acolhe, pela manutenção quando rejeita. Se contrariar a maioria, precisa dizer por quê, e a resposta marca
 a divergência.
 
 [avaliar_merito.py](avaliar_merito.py) mede a contagem em todos os votos, sem o próprio voto na base
 ([avaliacao/contagem_merito.json](avaliacao/contagem_merito.json)):
 
-| Pedido | Votos | Acolhidos | Sempre negar | Maioria da infração | Maioria do argumento |
-| --- | --- | --- | --- | --- | --- |
-| Prazo | 2.022 | 31% | 68,6% | 84,3% | 83,9% |
-| Cancelamento | 3.296 | 18% | 82,5% | 82,1% | 81,8% |
+| Pedido | Votos | Acolhidos | Sempre negar | Maioria da infração | Maioria do argumento | Maioria dos 15 mais parecidos |
+| --- | --- | --- | --- | --- | --- | --- |
+| Prazo | 2.022 | 31% | 68,6% | 84,3% | 83,9% | 83,4% |
+| Cancelamento | 3.296 | 18% | 82,5% | 82,1% | 81,8% | 81,6% |
 
-No prazo, a maioria dos precedentes acerta bem mais que negar sempre. No cancelamento, não: a maioria nega, e a
+No prazo, a maioria dos precedentes acerta bem mais que negar sempre. Os mais parecidos não acertam mais que a
+contagem por tipo de argumento, por isso a tendência continua sendo a do tipo; eles servem de fonte para o
+modelo comparar os fatos. No cancelamento, não: a maioria nega, e a
 contagem quase nunca acolhe (revocação de 9,5%). Numa rodada com o modelo em 40 votos sorteados, metade
 acolhidos, o modelo seguiu a maioria em todos ([avaliacao/resultado_merito.json](avaliacao/resultado_merito.json),
 feita antes da regra do mesmo pedido): acertou 18 de 20 no prazo e 11 de 20 no cancelamento, sem acolher nenhum

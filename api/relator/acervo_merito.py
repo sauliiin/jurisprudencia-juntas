@@ -22,6 +22,10 @@ _CANCELAMENTO = re.compile(r"cance?l|canceam|anula|nulidade|insubsist")
 # Texto extraído com cada letra repetida ("pprroorrooggaaççããoo"), visto em alguns PDFs.
 _DOBRADO = re.compile(r"(\w)\1")
 
+# "que fez constar o seguinte em suas considerações fiscais:" até a defesa; às vezes quebra a linha no meio.
+_CONSIDERACOES = re.compile(r"considera[çc][õo]es\s+fiscais\s*:?\s*(.*?)\s*Em sua defesa", re.S | re.I)
+# Bastam para achar casos parecidos: o começo das considerações descreve o que foi constatado.
+MAX_CONSIDERACOES = 1500
 _DEFESA = re.compile(r"Em sua defesa[^\n]*\n(.*?)\n\s*FUNDAMENTA[ÇC][ÃA]O", re.S | re.I)
 _MERITO = re.compile(r"Quanto ao m[ée]rito(.*?)DISPOSITIVO", re.S | re.I)
 _DISPOSITIVO = re.compile(r"DISPOSITIVO DA DECIS[ÃA]O\s*(.*?)(?:Belo Horizonte,|$)", re.S | re.I)
@@ -142,6 +146,7 @@ class Precedente:
     merito: str
     tipos: list[str]
     desfecho: Desfecho
+    consideracoes: str = ""
 
 
 def precedente(texto: str, assunto: str, grupo_resultado: str) -> Precedente | None:
@@ -156,10 +161,13 @@ def precedente(texto: str, assunto: str, grupo_resultado: str) -> Precedente | N
     if resultado is None:
         return None
     texto_defesa = _limpar(defesa.group(1))
+    achadas = _CONSIDERACOES.search(texto)
+    consideracoes = _limpar(achadas.group(1)).strip('“”" ') if achadas else ""
     return Precedente(
         pedido=pedido,
         defesa=texto_defesa,
         merito=_limpar(merito.group(1)).lstrip(",. "),
         tipos=classificar(texto_defesa),
         desfecho=resultado,
+        consideracoes=consideracoes[:MAX_CONSIDERACOES],
     )

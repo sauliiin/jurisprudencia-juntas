@@ -19,6 +19,12 @@
         "acerto": 0.818,
         "acolher_precisao": 0.414,
         "acolher_revocacao": 0.095
+      },
+      "maioria_dos_semelhantes": {
+        "casos": 3296,
+        "acerto": 0.816,
+        "acolher_precisao": 0.403,
+        "acolher_revocacao": 0.1
       }
     },
     "prazo": {
@@ -40,8 +46,14 @@
         "acerto": 0.839,
         "acolher_precisao": 0.764,
         "acolher_revocacao": 0.707
+      },
+      "maioria_dos_semelhantes": {
+        "casos": 2022,
+        "acerto": 0.834,
+        "acolher_precisao": 0.759,
+        "acolher_revocacao": 0.693
       }
     }
   },
-  "gerado_em": "2026-12-19T00:53:24+00:00"
+  "gerado_em": "2026-12-19T01:13:46+00:00"
 }

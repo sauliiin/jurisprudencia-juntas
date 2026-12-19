@@ -39,7 +39,6 @@ from api.relator.argumentos import normalizar
 from api.relator.schemas import Alvo, Pedido, PedidoFundamentos
 
 PAUSA = 45.0  # o Groq gratuito dá 8.000 tokens por minuto; um caso gasta de 3 a 5 mil
-_CONSIDERACOES = re.compile(r"considera[çc][õo]es fiscais:?\s*(.*?)\s*Em sua defesa", re.S | re.I)
 _NORMA = re.compile(r"\b(lei|decreto)\s+(?:municipal\s+)?(?:n[º°o.]*\s*)?(\d[\d.]*(?:/\d+)?)", re.I)
 
 
@@ -58,7 +57,7 @@ def carregar_casos(con: sqlite3.Connection) -> list[Caso]:
     casos: list[Caso] = []
     linhas = con.execute(
         """SELECT m.file_id, m.pedido, m.infracao AS chave, m.tipos, m.cancelou, m.prorrogou, m.defesa,
-                  v.texto
+                  m.consideracoes
              FROM merito m JOIN votos v ON v.file_id = m.file_id ORDER BY m.file_id"""
     ).fetchall()
     for linha in linhas:
@@ -71,7 +70,6 @@ def carregar_casos(con: sqlite3.Connection) -> list[Caso]:
             desfechos["cancelamento"] = bool(linha["cancelou"])
         if linha["prorrogou"] is not None:
             desfechos["prazo"] = bool(linha["prorrogou"])
-        achado = _CONSIDERACOES.search(linha["texto"] or "")
         casos.append(
             Caso(
                 file_id=linha["file_id"],
@@ -80,7 +78,7 @@ def carregar_casos(con: sqlite3.Connection) -> list[Caso]:
                 tipos=linha["tipos"].split(),
                 desfechos=desfechos,
                 defesa=linha["defesa"],
-                consideracoes=re.sub(r"\s+", " ", achado.group(1)).strip() if achado else "",
+                consideracoes=linha["consideracoes"],
             )
         )
     return casos
@@ -107,6 +105,7 @@ def avaliar_contagem(con: sqlite3.Connection, casos: list[Caso]) -> dict[str, An
         sempre_nao: list[tuple[bool, bool]] = []
         infracao: list[tuple[bool, bool]] = []
         argumento: list[tuple[bool, bool]] = []
+        parecidos: list[tuple[bool, bool]] = []
         for caso in casos:
             if alvo not in caso.desfechos:
                 continue
@@ -117,11 +116,14 @@ def avaliar_contagem(con: sqlite3.Connection, casos: list[Caso]) -> dict[str, An
             infracao.append((acolhidos * 2 > total, real))
             total, acolhidos = merito.contar_argumento(con, base, caso.tipos)[2:]
             argumento.append((acolhidos * 2 > total, real))
+            n, sim = merito.semelhantes(con, base, caso.defesa, caso.consideracoes)
+            parecidos.append((sim * 2 > n if n >= merito.MIN_PRECEDENTES else acolhidos * 2 > total, real))
         relatorio[alvo] = {
             "taxa_acolhidos": round(sum(r for _, r in sempre_nao) / len(sempre_nao), 3) if sempre_nao else 0.0,
             "sempre_negar": _taxas(sempre_nao),
             "maioria_da_infracao": _taxas(infracao),
             "maioria_do_argumento": _taxas(argumento),
+            "maioria_dos_semelhantes": _taxas(parecidos),
         }
     return relatorio
 
