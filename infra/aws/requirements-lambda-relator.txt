@@ -5,3 +5,5 @@ pydantic==2.14.1
 pydantic-settings==2.16.1
 mangum==0.22.0
 pdfplumber==0.11.11
+# Busca no SIF (/api/relator/sif/autos): imita o Chrome na conexão, sem abrir navegador.
+curl_cffi==0.17.1

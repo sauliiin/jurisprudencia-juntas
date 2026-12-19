@@ -14,14 +14,16 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
 from api.config import Settings, get_settings
-from api.relator import servico
+from api.relator import servico, sif
 from api.relator.schemas import (
     AutoLido,
     PedidoAnonimizar,
     PedidoResumo,
+    PedidoSif,
     RelatorioLido,
     RespostaAnonimizar,
     RespostaResumo,
+    RespostaSif,
 )
 from api.schemas import Erro
 
@@ -106,3 +108,37 @@ def resumir(pedido: PedidoResumo, settings: Annotated[Settings, Depends(get_sett
     """Argumentos e pedidos da defesa, em itens; a matéria pessoal vira um item só. O modelo não
     avalia mérito nem tempestividade."""
     return servico.resumir(pedido.defesa, pedido.consideracoes, settings)
+
+
+@router.post(
+    "/sif/autos",
+    response_model=RespostaSif,
+    summary="Autos e considerações fiscais buscados no SIF com o login do servidor",
+    responses={401: {"model": Erro}, 422: {"model": Erro}, 502: {"model": Erro}},
+)
+def buscar_no_sif(pedido: PedidoSif) -> RespostaSif:
+    """Faz o login de servidor na PBH com o usuário e a senha enviados (usados só nesta busca, nunca
+    gravados) e busca cada auto em paralelo: os campos do PDF do auto, a data e a forma da ciência e
+    as considerações fiscais da vistoria. Um auto com problema vem com `erro`, sem derrubar os outros."""
+    invalidos = [n for n in pedido.autos if not sif.numero_valido(n)]
+    if invalidos:
+        raise HTTPException(
+            422,
+            f"Número de auto inválido: {', '.join(invalidos)}. O número tem 13 caracteres: 11 dígitos e 2 letras "
+            "(ex.: 20260108588AT).",
+        )
+    try:
+        autos = sif.buscar_autos(
+            pedido.usuario,
+            pedido.senha.get_secret_value(),
+            pedido.autos,
+            servico.ler_auto_pdf,
+            servico.ler_relatorio_pdf,
+        )
+    except sif.LoginRecusado as exc:
+        raise HTTPException(401, str(exc)) from exc
+    except sif.ErroSif as exc:
+        raise HTTPException(502, f"{exc} Tente de novo em instantes.") from exc
+    except Exception as exc:
+        raise HTTPException(502, "O SIF não respondeu. Tente de novo em instantes.") from exc
+    return RespostaSif(autos=autos)

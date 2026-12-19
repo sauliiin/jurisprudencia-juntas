@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, SecretStr, StringConstraints
 
 # Limites do texto enviado ao modelo: o Groq gratuito aceita 8.000 tokens por minuto, e 20 mil
 # caracteres em português dão cerca de 5 mil tokens.
@@ -182,3 +182,29 @@ class RespostaFundamentos(BaseModel):
     vade_mecum: list[str] = Field(description="Tópicos do Vade Mecum enviados ao modelo.")
     sugestao: Sugestao
     aviso: str | None = None
+
+
+class PedidoSif(BaseModel):
+    """Login de servidor no SIF e os autos a buscar. A senha é usada só nesta busca."""
+
+    usuario: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    senha: Annotated[SecretStr, Field(min_length=1, max_length=200)]
+    autos: Annotated[
+        list[Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True)]],
+        Field(min_length=1, max_length=10),
+    ]
+
+
+class AutoDoSif(BaseModel):
+    numero: str
+    encontrado: bool
+    auto: AutoLido | None = Field(default=None, description="Campos do PDF do auto, como em /auto.")
+    consideracoes_fiscais: str | None = Field(default=None, description="Da vistoria do SIF novo ou do legado.")
+    trechos_sugeridos: list[TrechoOcultar] = Field(default_factory=list)
+    data_ciencia: str | None = Field(default=None, description="AAAA-MM-DD, como o SIF registra.")
+    forma_ciencia: str | None = Field(default=None, description='Como o SIF registra, por exemplo "Publicado".')
+    erro: str | None = None
+
+
+class RespostaSif(BaseModel):
+    autos: list[AutoDoSif]

@@ -310,6 +310,7 @@ sobre o pdfplumber) não cabe no pacote da busca. A API do acervo nunca importa 
 | --- | --- |
 | `POST /api/relator/auto` | Lê o PDF do auto (SIF novo ou legado): número, infração, dispositivo, lei, local, data da constatação, prazo de defesa impresso e, no auto de notificação (AN), o prazo para cumprimento das exigências (0 quando é "Imediato"). Sem o nome do autuado e sem o do fiscal |
 | `POST /api/relator/relatorio-vistoria` | Lê as considerações fiscais do Relatório de Vistoria; o nome do fiscal vira `XXXXXX` e o contato do denunciante volta como trecho sugerido para ocultar |
+| `POST /api/relator/sif/autos` | Para servidores da PBH: com o login do SIF de quem usa o site, busca até 10 autos em paralelo e devolve, de cada um, os campos do PDF do auto (como `/auto`), a data e a forma da ciência e as considerações fiscais da vistoria. Número com formato errado (13 caracteres: 11 dígitos e 2 letras) dá 422; login recusado, 401 |
 | `POST /api/relator/anonimizar` | Sugere trechos a ocultar (denunciante, fiscal, servidor). Só volta o que existe no texto, letra por letra; o relator decide cada um |
 | `POST /api/relator/resumo` | Lista os argumentos da defesa, sem inventar nada; matéria de ordem pessoal vira um item só, no fim |
 | `GET /api/relator/precedentes` | Votos de 1ª instância com o mesmo pedido e a mesma infração: contagem por resultado, lista filtrável (deferidos, indeferidos, não conhecidos) e, para cada pedido, os argumentos mais comuns com quanto cada um foi acolhido |
@@ -319,6 +320,12 @@ As duas últimas leem o índice e por isso ficam na função da busca, não na d
 
 - Os PDFs chegam como `application/pdf` (415 se não), com limite de tamanho (413) e de páginas; ficam em memória,
   não são gravados e o conteúdo não vai para o log. PDF ilegível dá 422.
+- Busca no SIF: o usuário e a senha servem só ao login daquela requisição e são descartados; não vão para o
+  log nem voltam em resposta de erro. A PBH recusa quem não parece navegador, e o
+  [`curl_cffi`](https://github.com/lexiforest/curl_cffi) imita o Chrome na conexão (TLS e HTTP/2) sem abrir um
+  navegador, o que cabe no Lambda. O PDF do auto é o original: o do legado para autos migrados (a reimpressão do
+  SIF novo perde o prazo para cumprimento), e um PDF que traz outro número é descartado. As considerações vêm da
+  vistoria do SIF novo (HTML convertido em texto) ou, nos autos migrados, do Relatório de Vistoria do legado.
 - Antes do modelo, CPF, CNPJ, telefone e e-mail viram marcadores. O site já manda o texto mascarado; a API
   mascara de novo.
 - A tempestividade é calculada em código, no site; o modelo nunca a decide. No mérito, o modelo sugere a

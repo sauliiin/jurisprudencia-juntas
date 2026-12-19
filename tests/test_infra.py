@@ -80,7 +80,8 @@ def test_rotas_do_relator_com_ia_tem_limite_proprio(template: dict) -> None:
     caminhos = {(e["Properties"]["Method"], e["Properties"]["Path"]) for e in eventos.values()}
     assert ("OPTIONS", "/api/relator/{proxy+}") in caminhos
     limites = template["Resources"]["HttpApi"]["Properties"]["RouteSettings"]
-    for rota in ("POST /api/relator/anonimizar", "POST /api/relator/resumo"):
+    # A busca no SIF faz um login na PBH por pedido: limite igual ao das rotas com IA.
+    for rota in ("POST /api/relator/anonimizar", "POST /api/relator/resumo", "POST /api/relator/sif/autos"):
         assert (rota.split()[0], rota.split()[1]) in caminhos
         assert limites[rota]["ThrottlingRateLimit"] <= 1
 
@@ -97,7 +98,11 @@ def test_pacote_do_relator_leva_o_autos_pbh() -> None:
     script = (RAIZ / "infra/aws/build_lambda.sh").read_text(encoding="utf-8")
     assert "requirements-lambda-relator.txt" in script
     assert "grep '^autos-pbh @' requirements-relator.txt" in script
-    assert "pdfplumber" in (RAIZ / "infra/aws/requirements-lambda-relator.txt").read_text(encoding="utf-8")
+    dependencias = (RAIZ / "infra/aws/requirements-lambda-relator.txt").read_text(encoding="utf-8")
+    assert "pdfplumber" in dependencias
+    # A mesma versão do curl_cffi nos testes e no Lambda.
+    curl = next(linha for linha in dependencias.splitlines() if linha.startswith("curl_cffi=="))
+    assert curl in (RAIZ / "requirements-relator.txt").read_text(encoding="utf-8")
 
 
 def test_merito_do_relator_fica_na_funcao_do_indice(template: dict) -> None:

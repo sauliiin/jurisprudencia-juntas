@@ -19,12 +19,14 @@ log = logging.getLogger("api")
 
 _CODIGOS = {
     400: "requisicao_invalida",
+    401: "nao_autorizado",
     403: "proibido",
     404: "nao_encontrado",
     405: "metodo_nao_permitido",
     413: "arquivo_grande_demais",
     415: "tipo_nao_suportado",
     422: "parametros_invalidos",
+    502: "fonte_indisponivel",
     503: "indisponivel",
 }
 

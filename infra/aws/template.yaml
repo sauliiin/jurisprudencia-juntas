@@ -163,6 +163,10 @@ Resources:
         "POST /api/relator/relatorio-vistoria":
           ThrottlingRateLimit: 5
           ThrottlingBurstLimit: 10
+        # Busca no SIF com o login do servidor: um login na PBH por pedido.
+        "POST /api/relator/sif/autos":
+          ThrottlingRateLimit: 1
+          ThrottlingBurstLimit: 3
         # Mérito: a fundamentação chama o modelo; os precedentes (GET) seguem o limite da busca.
         "POST /api/relator/fundamentos":
           ThrottlingRateLimit: 1
@@ -258,7 +262,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: omniailab-relator
-      Description: Relator assistente (leitura do auto e do relatorio, anonimizacao e resumo)
+      Description: Relator assistente (leitura do auto e do relatorio, busca no SIF, anonimizacao e resumo)
       CodeUri: ../../build/lambda_relator/
       Handler: api.lambda_relator.handler
       MemorySize: 1024
@@ -302,6 +306,13 @@ Resources:
           Properties:
             ApiId: !Ref HttpApi
             Path: /api/relator/resumo
+            Method: POST
+        # Busca no SIF: usuário e senha do servidor só nesta requisição, nunca gravados nem logados.
+        Sif:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/relator/sif/autos
             Method: POST
         # Preflight do CORS: o FastAPI responde, liberando só a origem do GitHub Pages.
         Preflight:
