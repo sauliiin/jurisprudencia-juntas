@@ -199,12 +199,16 @@ def test_pdf_recusado(cliente: TestClient, corpo: bytes, tipo: str, status: int,
     assert r.json()["erro"]["codigo"] == codigo
 
 
-def test_relatorio_com_fiscal_oculto_e_contato_sugerido(cliente: TestClient) -> None:
+def test_relatorio_com_fiscal_e_contato_sugerido(cliente: TestClient) -> None:
     r = cliente.post("/api/relator/relatorio-vistoria", content=RELATORIO, headers={"Content-Type": "application/pdf"})
 
     corpo = r.json()
     assert r.status_code == 200
-    assert corpo["consideracoes_fiscais"] == ("A fiscal XXXXXX atendeu a denúncia de Carlos Antunes, vizinho do lote.")
+    # o fiscal entra no voto: o nome volta à parte, sem a matrícula, e fica nas considerações
+    assert corpo["fiscal"] == "JOANA PEREIRA LIMA"
+    assert corpo["consideracoes_fiscais"] == (
+        "A fiscal Joana Pereira Lima atendeu a denúncia de Carlos Antunes, vizinho do lote."
+    )
     assert corpo["autos_lavrados"] == ["20260000001AI"]
     # o contato não some em silêncio: vira sugestão para o relator
     assert corpo["trechos_sugeridos"] == [{"trecho": "Carlos Antunes", "motivo": "denunciante"}]

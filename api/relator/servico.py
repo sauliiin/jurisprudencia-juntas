@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 
-from autos_pbh import MARCADOR, ler_auto, ler_relatorio_vistoria, ocultar_nomes, padrao_nome
+from autos_pbh import MARCADOR, ler_auto, ler_relatorio_vistoria, padrao_nome
 from pydantic import ValidationError
 
 from api.config import Settings
@@ -46,9 +46,10 @@ def ler_auto_pdf(conteudo: bytes) -> AutoLido:
 
 
 def ler_relatorio_pdf(conteudo: bytes) -> RelatorioLido:
-    """Considerações com o fiscal oculto; o contato vira sugestão, para o relator decidir."""
+    """Considerações como estão no relatório, o fiscal responsável (que entra no voto) e o contato
+    como sugestão de trecho a ocultar, para o relator decidir."""
     relatorio = ler_relatorio_vistoria(conteudo)
-    consideracoes = ocultar_nomes(relatorio.consideracoes_fiscais, relatorio.nomes_fiscais)
+    consideracoes = relatorio.consideracoes_fiscais
     sugeridos: list[TrechoOcultar] = []
     if len(relatorio.nome_contato) >= 5:
         achados = re.finditer(padrao_nome(relatorio.nome_contato), consideracoes, re.IGNORECASE)
@@ -57,6 +58,7 @@ def ler_relatorio_pdf(conteudo: bytes) -> RelatorioLido:
     return RelatorioLido(
         reconhecido=relatorio.reconhecido,
         consideracoes_fiscais=consideracoes,
+        fiscal=relatorio.fiscal_responsavel or None,
         autos_lavrados=list(relatorio.autos_lavrados),
         trechos_sugeridos=sugeridos,
     )

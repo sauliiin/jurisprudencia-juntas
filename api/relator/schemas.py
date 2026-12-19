@@ -40,7 +40,10 @@ class TrechoOcultar(BaseModel):
 
 class RelatorioLido(BaseModel):
     reconhecido: bool = Field(description="false: o PDF não parece um relatório de vistoria.")
-    consideracoes_fiscais: str = Field(description="Considerações com o nome do fiscal trocado por XXXXXX.")
+    consideracoes_fiscais: str = Field(description="Considerações fiscais como estão no relatório.")
+    fiscal: str | None = Field(
+        default=None, description="Fiscal responsável pela vistoria, só o nome (sem a matrícula do legado)."
+    )
     autos_lavrados: list[str]
     trechos_sugeridos: list[TrechoOcultar] = Field(
         description="Nome do contato (em geral, o denunciante) onde aparece nas considerações."
@@ -201,6 +204,7 @@ class AutoDoSif(BaseModel):
     auto: AutoLido | None = Field(default=None, description="Campos do PDF do auto, como em /auto.")
     consideracoes_fiscais: str | None = Field(default=None, description="Da vistoria do SIF novo ou do legado.")
     trechos_sugeridos: list[TrechoOcultar] = Field(default_factory=list)
+    fiscal: str | None = Field(default=None, description="Fiscal responsável, do Relatório de Vistoria.")
     data_ciencia: str | None = Field(default=None, description="AAAA-MM-DD, como o SIF registra.")
     forma_ciencia: str | None = Field(default=None, description='Como o SIF registra, por exemplo "Publicado".')
     erro: str | None = None

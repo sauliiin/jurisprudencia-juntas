@@ -3,4 +3,4 @@
 -r requirements-api.txt
 # Busca no SIF: a PBH recusa quem não parece navegador; o curl_cffi imita o Chrome na conexão.
 curl_cffi==0.17.1
-autos-pbh @ git+https://github.com/sauliiin/jurisprudencia-extrator@autos-pbh-v0.2.1#subdirectory=autos_pbh
+autos-pbh @ git+https://github.com/sauliiin/jurisprudencia-extrator@autos-pbh-v0.3.0#subdirectory=autos_pbh

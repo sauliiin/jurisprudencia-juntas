@@ -81,8 +81,8 @@ async def ler_auto(request: Request, settings: Annotated[Settings, Depends(get_s
     responses=_ERROS_PDF,
 )
 async def ler_relatorio(request: Request, settings: Annotated[Settings, Depends(get_settings)]) -> RelatorioLido:
-    """Considerações com o nome do fiscal trocado por XXXXXX e o contato (em geral, o denunciante)
-    como trecho sugerido para ocultar."""
+    """Considerações fiscais, o fiscal responsável (só o nome) e o contato (em geral, o denunciante)
+    como trecho sugerido para ocultar. Lê o relatório do SIF legado e do SIF novo."""
     return await _ler_pdf(request, settings, servico.ler_relatorio_pdf)
 
 

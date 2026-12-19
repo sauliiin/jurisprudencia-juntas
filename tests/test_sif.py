@@ -118,9 +118,12 @@ def _ler_auto(pdf: bytes) -> AutoLido:
 
 
 def _ler_relatorio(pdf: bytes) -> RelatorioLido:
+    """Leitor falso: o "PDF" é '%PDF-<considerações>|<fiscal>'."""
+    consideracoes, fiscal = pdf.decode().removeprefix("%PDF-").split("|")
     return RelatorioLido(
         reconhecido=True,
-        consideracoes_fiscais=pdf.decode().removeprefix("%PDF-"),
+        consideracoes_fiscais=consideracoes,
+        fiscal=fiscal or None,
         autos_lavrados=[],
         trechos_sugeridos=[TrechoOcultar(trecho="Fulano", motivo="denunciante")],
     )
@@ -137,7 +140,10 @@ def _rotas_dos_dois() -> dict[str, Resp]:
         sif.PDF_NOVO.format(id=534890): _pdf("20260108588AT|novo|"),
         sif.PDF_NOVO.format(id=515758): _pdf("20260015182AN|novo|"),
         sif.PDF_LEGADO.format(numero="20260015182AN"): _pdf("20260015182AN|legado|90"),
-        sif.VISTORIA_LEGADO.format(id=1343041): _pdf("Foi realizada diligência. Fiscal XXXXXX."),
+        sif.VISTORIA_LEGADO.format(id=1343041): _pdf("Foi realizada diligência.|MARIA FICTICIA SOUZA"),
+        # O relatório do SIF novo de um auto migrado não tem as considerações nem o fiscal.
+        sif.VISTORIA_NOVO.format(id=1343041): _pdf("|"),
+        sif.VISTORIA_NOVO.format(id=1516510): _pdf("Constatou-se a obra sem alvará.|JOAO FICTICIO LIMA"),
     }
 
 
@@ -149,6 +155,8 @@ def test_auto_do_sif_novo() -> None:
     assert auto.consideracoes_fiscais == "Constatou-se a obra sem alvará.\nLavrado o auto."
     assert auto.data_ciencia == "2026-11-05"
     assert auto.forma_ciencia == "Publicado"
+    # O fiscal vem do Relatório de Vistoria do SIF novo.
+    assert auto.fiscal == "JOAO FICTICIO LIMA"
     # O token do login vai em cada consulta.
     consultas = [p for p in falso.pedidos if p[1].startswith(sif.SIF_URL)]
     assert all(p[2]["headers"]["Authorization"] == "Bearer token-sif" for p in consultas)
@@ -159,7 +167,8 @@ def test_auto_migrado_usa_o_pdf_do_legado_e_o_relatorio_de_vistoria() -> None:
     # O PDF original guarda o prazo para cumprimento que a reimpressão do SIF novo perde.
     assert auto.auto.formato == "legado"
     assert auto.auto.prazo_cumprimento_dias == 90
-    assert auto.consideracoes_fiscais == "Foi realizada diligência. Fiscal XXXXXX."
+    assert auto.consideracoes_fiscais == "Foi realizada diligência."
+    assert auto.fiscal == "MARIA FICTICIA SOUZA"
     assert [t.trecho for t in auto.trechos_sugeridos] == ["Fulano"]
     assert auto.data_ciencia == "2026-05-21"
 
@@ -337,3 +346,22 @@ def test_rota_valida_o_pedido(cliente: TestClient) -> None:
     resposta = cliente.post("/api/relator/sif/autos", json={**PEDIDO, "senha": ""})
     assert resposta.status_code == 422
     assert "segredo" not in resposta.text
+
+
+def test_sem_relatorio_de_vistoria_o_fiscal_fica_vazio() -> None:
+    rotas = _rotas_dos_dois()
+    del rotas[sif.VISTORIA_NOVO.format(id=1516510)]
+    [auto] = _buscar(SifFalso(rotas), "20260108588AT")
+    assert auto.encontrado
+    assert auto.fiscal is None
+    # As considerações do cadastro da vistoria continuam.
+    assert auto.consideracoes_fiscais == "Constatou-se a obra sem alvará.\nLavrado o auto."
+
+
+def test_relatorio_do_legado_sem_fiscal_tenta_o_do_sif_novo() -> None:
+    rotas = _rotas_dos_dois()
+    rotas[sif.VISTORIA_LEGADO.format(id=1343041)] = _pdf("|")
+    rotas[sif.VISTORIA_NOVO.format(id=1343041)] = _pdf("Considerações do SIF novo.|PEDRO FICTICIO")
+    [auto] = _buscar(SifFalso(rotas), "20260015182AN")
+    assert auto.fiscal == "PEDRO FICTICIO"
+    assert auto.consideracoes_fiscais == "Considerações do SIF novo."

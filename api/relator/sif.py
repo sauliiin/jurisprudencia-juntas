@@ -37,6 +37,7 @@ BUSCA = SIF_URL + "/api/vistorias-auto?page=1&limit=10&vistorias_auto*codigo={nu
 PDF_NOVO = SIF_URL + "/api/vistorias-auto/{id}/relatorio"
 PDF_LEGADO = SIF_URL + "/api/vistorias-auto/{numero}/relatorio-legado"
 VISTORIA_LEGADO = SIF_URL + "/api/vistorias/{id}/relatorio-legado"
+VISTORIA_NOVO = SIF_URL + "/api/vistorias/{id}/relatorio-pdf"
 
 # Ano (4), sequência (7) e tipo (2 letras): 20260108588AT.
 NUMERO_AUTO = re.compile(r"^\d{11}[A-Z]{2}$")
@@ -231,23 +232,17 @@ class Consulta:
             return AutoDoSif(numero=numero, encontrado=True, auto=lido)
 
         novo = PDF_NOVO.format(id=item.get("id"))
+        migrado = item.get("id_demanda_legado") is not None
         # O PDF original: o do legado guarda campos (o prazo para cumprimento) que a reimpressão do SIF novo perde.
-        urls = [legado, novo] if item.get("id_demanda_legado") is not None else [novo, legado]
+        urls = [legado, novo] if migrado else [novo, legado]
         lido = self._ler_pdf_do_auto(http, numero, urls)
         vistoria = item.get("vistoria")
         vistoria = vistoria if isinstance(vistoria, dict) else {}
+        relatorio = self._relatorio_de_vistoria(http, item.get("id_vistoria"), migrado)
+        # As considerações do SIF novo vêm limpas no cadastro da vistoria; nos autos migrados, só no relatório.
         consideracoes = texto_do_html(vistoria.get("consideracao") or "")
-        sugeridos = []
-        if not consideracoes and item.get("id_vistoria"):
-            relatorio = _pdf(self._get(http, VISTORIA_LEGADO.format(id=item["id_vistoria"])))
-            if relatorio is not None:
-                try:
-                    lido_relatorio = self._ler_relatorio(relatorio)
-                except PdfInvalido:
-                    lido_relatorio = None
-                if lido_relatorio is not None and lido_relatorio.reconhecido:
-                    consideracoes = lido_relatorio.consideracoes_fiscais
-                    sugeridos = lido_relatorio.trechos_sugeridos
+        if not consideracoes and relatorio is not None:
+            consideracoes = relatorio.consideracoes_fiscais
         situacao = item.get("situacao_ciencia")
         forma = situacao.get("descricao") if isinstance(situacao, dict) else None
         return AutoDoSif(
@@ -255,10 +250,32 @@ class Consulta:
             encontrado=True,
             auto=lido,
             consideracoes_fiscais=consideracoes or None,
-            trechos_sugeridos=sugeridos,
+            trechos_sugeridos=relatorio.trechos_sugeridos if relatorio is not None else [],
+            fiscal=relatorio.fiscal if relatorio is not None else None,
             data_ciencia=data_da_ciencia(item.get("data_ciencia")),
             forma_ciencia=forma if isinstance(forma, str) and forma else None,
         )
+
+    def _relatorio_de_vistoria(self, http: Http, id_vistoria: Any, migrado: bool) -> RelatorioLido | None:
+        """O Relatório de Vistoria: o do legado para autos migrados, o do SIF novo para os demais.
+        Se o primeiro não trouxer o fiscal nem as considerações, tenta o outro."""
+        if not id_vistoria:
+            return None
+        urls = [VISTORIA_LEGADO, VISTORIA_NOVO] if migrado else [VISTORIA_NOVO, VISTORIA_LEGADO]
+        achado: RelatorioLido | None = None
+        for url in urls:
+            pdf = _pdf(self._get(http, url.format(id=id_vistoria)))
+            if pdf is None:
+                continue
+            try:
+                lido = self._ler_relatorio(pdf)
+            except PdfInvalido:
+                continue
+            if lido.reconhecido:
+                achado = achado or lido
+                if lido.fiscal or lido.consideracoes_fiscais:
+                    return lido
+        return achado
 
     def _ler_pdf_do_auto(self, http: Http, numero: str, urls: list[str]) -> AutoLido | None:
         """O primeiro PDF que é o auto pedido. O legado às vezes devolve o PDF de outro auto."""
