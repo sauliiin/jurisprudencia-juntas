@@ -308,7 +308,7 @@ sobre o pdfplumber) não cabe no pacote da busca. A API do acervo nunca importa 
 
 | Rota | O que faz |
 | --- | --- |
-| `POST /api/relator/auto` | Lê o PDF do auto (SIF novo ou legado): número, infração, dispositivo, lei, local, data da constatação e prazo de defesa impresso. Sem o nome do autuado e sem o do fiscal |
+| `POST /api/relator/auto` | Lê o PDF do auto (SIF novo ou legado): número, infração, dispositivo, lei, local, data da constatação, prazo de defesa impresso e, no auto de notificação (AN), o prazo para cumprimento das exigências (0 quando é "Imediato"). Sem o nome do autuado e sem o do fiscal |
 | `POST /api/relator/relatorio-vistoria` | Lê as considerações fiscais do Relatório de Vistoria; o nome do fiscal vira `XXXXXX` e o contato do denunciante volta como trecho sugerido para ocultar |
 | `POST /api/relator/anonimizar` | Sugere trechos a ocultar (denunciante, fiscal, servidor). Só volta o que existe no texto, letra por letra; o relator decide cada um |
 | `POST /api/relator/resumo` | Lista os argumentos da defesa, sem inventar nada; matéria de ordem pessoal vira um item só, no fim |
