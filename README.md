@@ -365,6 +365,11 @@ considerações de cada um e a análise de mérito), o tópico do Vade Mecum e a
 parágrafo, a favor do cancelamento ou da prorrogação quando acolhe, pela manutenção quando rejeita. Se contrariar a maioria, precisa dizer por quê, e a resposta marca
 a divergência.
 
+O Groq gratuito recusa (HTTP 413) pedidos acima de 8.000 tokens por minuto. Por isso a mensagem é montada para
+caber em cerca de 20 mil caracteres (~5.500 tokens): com muitos argumentos, encurta as considerações, os trechos e
+o Vade Mecum e envia menos precedentes por argumento. Se ainda assim vier o 413, tenta a versão menor. Se o modelo
+não responder, a decisão sugerida segue a maioria e o relator escreve o parágrafo.
+
 [avaliar_merito.py](avaliar_merito.py) mede a contagem em todos os votos, sem o próprio voto na base
 ([avaliacao/contagem_merito.json](avaliacao/contagem_merito.json)):
 

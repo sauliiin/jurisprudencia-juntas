@@ -215,6 +215,7 @@ def _usar_modelo(monkeypatch: pytest.MonkeyPatch, resposta: dict[str, Any] | Mod
     ("texto", "tipo"),
     [
         ("Solicito a prorrogação do prazo para regularizar.", "prorrogacao_prazo"),
+        ("Requer prazo para realizar a limpeza.", "prorrogacao_prazo"),
         ("O processo de regularização está em análise na Prefeitura.", "regularizacao_em_andamento"),
         ("O lote já foi limpo e roçado, conforme fotos em anexo.", "regularizou_depois"),
         ("A empresa possui alvará de localização e funcionamento.", "ja_regular"),
@@ -481,6 +482,55 @@ def test_sem_modelo_vem_a_tendencia_e_um_aviso(cliente: TestClient, monkeypatch:
     corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
     assert [f["decisao"] for f in corpo["fundamentos"]] == ["rejeitar", "acolher"]
     assert all(f["paragrafo"] == "" for f in corpo["fundamentos"])
+    assert "maioria dos precedentes" in corpo["aviso"]
+
+
+def _pedido_grande() -> PedidoFundamentos:
+    longo = "O lote já foi limpo e roçado, conforme fotos em anexo, e a defesa insiste nisso. " * 18
+    return PedidoFundamentos.model_validate(
+        {**PEDIDO, "argumentos": [f"{n} {longo}" for n in range(8)], "consideracoes": "Terreno com mato. " * 550}
+    )
+
+
+def test_mensagem_cabe_no_limite_do_servico(con: sqlite3.Connection, config: Settings) -> None:
+    analises = merito.analisar(con, config, _pedido_grande())
+    completa = merito._mensagem(analises, _pedido_grande().consideracoes)
+    opcoes = merito.mensagens(analises, _pedido_grande().consideracoes)
+    assert len(completa) + len(merito.PROMPT_FUNDAMENTOS) > merito.LIMITE_CARACTERES
+    assert len(opcoes[0]) + len(merito.PROMPT_FUNDAMENTOS) <= merito.LIMITE_CARACTERES
+    assert opcoes == sorted(opcoes, key=len, reverse=True)
+
+
+def test_mensagem_pequena_vai_inteira(con: sqlite3.Connection, config: Settings) -> None:
+    pedido = PedidoFundamentos.model_validate(PEDIDO)
+    analises = merito.analisar(con, config, pedido)
+    assert merito.mensagens(analises, pedido.consideracoes)[0] == merito._mensagem(analises, pedido.consideracoes)
+
+
+class RecusaOGrande(Modelo):
+    """Recusa (HTTP 413) a primeira mensagem, como o Groq acima do limite por minuto."""
+
+    def __call__(self, _s: Settings, _c: str, pedido: dict[str, Any], timeout: float) -> dict[str, Any]:
+        if not self.pedidos:
+            self.pedidos.append(pedido)
+            raise ModeloIndisponivel("HTTP 413", status=413, codigo="rate_limit_exceeded")
+        return super().__call__(_s, _c, pedido, timeout)
+
+
+def test_pedido_grande_demais_tenta_a_mensagem_menor(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    falso = RecusaOGrande({"fundamentos": [{"n": 1, "decisao": "rejeitar", "paragrafo": "Texto um."}]})
+    monkeypatch.setattr(llm, "postar_chat", falso)
+    corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
+    tamanhos = [len(p["messages"][1]["content"]) for p in falso.pedidos]
+    assert len(tamanhos) == 2
+    assert tamanhos[1] < tamanhos[0]
+    assert corpo["fundamentos"][0]["paragrafo"] == "Texto um."
+
+
+def test_recusa_do_tamanho_sem_mensagem_menor_vira_aviso(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    falso = _usar_modelo(monkeypatch, ModeloIndisponivel("HTTP 413", status=413))
+    corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
+    assert len(falso.pedidos) == len(merito.NIVEIS)
     assert "maioria dos precedentes" in corpo["aviso"]
 
 

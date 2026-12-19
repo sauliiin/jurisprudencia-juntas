@@ -57,6 +57,31 @@ TRECHO_CONSIDERACOES = 400
 # Precedentes por página da lista, dos mais recentes.
 CASOS = 20
 RESULTADOS: tuple[Resultado, ...] = ("deferido", "indeferido", "nao_conhecido")
+
+
+@dataclass(frozen=True)
+class Nivel:
+    """Quanto de cada parte vai ao modelo; os níveis seguintes encolhem a mensagem."""
+
+    consideracoes: int
+    argumento: int
+    fontes: int
+    trecho: int
+    consideracoes_da_fonte: int
+    vade_mecum: int
+
+
+# O Groq gratuito recusa (HTTP 413) o pedido acima de 8.000 tokens por minuto, e o português dá
+# cerca de 3,6 caracteres por token. A mensagem e o prompt ficam abaixo de LIMITE_CARACTERES
+# (~5.500 tokens), com folga para a estimativa errar.
+LIMITE_CARACTERES = 20_000
+NIVEIS: tuple[Nivel, ...] = (
+    Nivel(4000, 1500, 3, TRECHO, TRECHO_CONSIDERACOES, 900),
+    Nivel(2500, 800, 2, 450, 300, 500),
+    Nivel(1500, 500, 2, 350, 200, 300),
+    Nivel(1000, 400, 1, 300, 150, 0),
+    Nivel(600, 300, 1, 200, 0, 0),
+)
 # Argumentos que sustentam o prazo quando a defesa pede prazo e cancelamento.
 TIPOS_DE_PRAZO = frozenset({"prorrogacao_prazo", "regularizacao_em_andamento"})
 _COLUNA: dict[Alvo, str] = {"cancelamento": "cancelou", "prazo": "prorrogou"}
@@ -467,30 +492,52 @@ def analisar(
     return analises
 
 
-def _mensagem(analises: list[_Analise], consideracoes: str) -> str:
-    partes = [f"<consideracoes>\n{mascarar(consideracoes) or '(não informadas)'}\n</consideracoes>"]
+def _mensagem(analises: list[_Analise], consideracoes: str, nivel: Nivel = NIVEIS[0]) -> str:
+    casos = mascarar(_cortar(consideracoes, nivel.consideracoes)) or "(não informadas)"
+    partes = [f"<consideracoes>\n{casos}\n</consideracoes>"]
     for n, a in enumerate(analises, start=1):
         alvo = "cancelamento do auto" if a.alvo == "cancelamento" else "prorrogação do prazo"
         partes.append(
             f'<argumento n="{n}" alvo="{alvo}" precedentes="{a.precedentes}" acolheram="{a.acolhidos}" '
             f'mais_parecidos="{a.semelhantes}" parecidos_acolheram="{a.semelhantes_acolhidos}" '
-            f'tendencia="{a.tendencia}">\n{mascarar(a.argumento)}'
+            f'tendencia="{a.tendencia}">\n{mascarar(_cortar(a.argumento, nivel.argumento))}'
         )
-        for fonte in a.fontes:
-            fatos = (
-                f"<consideracoes_do_precedente>{fonte.consideracoes}</consideracoes_do_precedente>"
-                if fonte.consideracoes
-                else ""
-            )
+        for fonte in a.fontes[: nivel.fontes]:
+            fatos = _cortar(fonte.consideracoes, nivel.consideracoes_da_fonte) if nivel.consideracoes_da_fonte else ""
+            fatos = f"<consideracoes_do_precedente>{fatos}</consideracoes_do_precedente>" if fatos else ""
             partes.append(
                 f'<precedente id="{fonte.id}" desfecho="{fonte.desfecho}">{fatos}'
-                f"<analise>{fonte.trecho}</analise></precedente>"
+                f"<analise>{_cortar(fonte.trecho, nivel.trecho)}</analise></precedente>"
             )
-        for topico in a.vade_mecum:
-            texto = topico.texto[:900].rsplit(" ", 1)[0]
-            partes.append(f'<vade_mecum titulo="{topico.titulo}">{texto}</vade_mecum>')
+        if nivel.vade_mecum:
+            for topico in a.vade_mecum:
+                texto = _cortar(topico.texto, nivel.vade_mecum)
+                partes.append(f'<vade_mecum titulo="{topico.titulo}">{texto}</vade_mecum>')
         partes.append("</argumento>")
     return "\n".join(partes)
+
+
+def mensagens(analises: list[_Analise], consideracoes: str) -> list[str]:
+    """As mensagens possíveis, da mais completa à menor; a primeira já cabe no limite do serviço."""
+    todas = [_mensagem(analises, consideracoes, nivel) for nivel in NIVEIS]
+    cabe = next(
+        (i for i, texto in enumerate(todas) if len(texto) + len(PROMPT_FUNDAMENTOS) <= LIMITE_CARACTERES),
+        len(todas) - 1,
+    )
+    return todas[cabe:]
+
+
+def _pedir_ao_modelo(settings: Settings, analises: list[_Analise], consideracoes: str) -> dict[str, Any]:
+    """Pede os fundamentos; se o serviço recusar o tamanho (HTTP 413), tenta a mensagem menor."""
+    opcoes = mensagens(analises, consideracoes)
+    for i, texto in enumerate(opcoes):
+        try:
+            return chamar_modelo(settings, PROMPT_FUNDAMENTOS, texto, max_tokens=3000)
+        except ModeloIndisponivel as exc:
+            if exc.status != 413 or i == len(opcoes) - 1:
+                raise
+            log.warning("fundamentos_grande_demais", extra={"caracteres": len(texto)})
+    raise ModeloIndisponivel("sem mensagem")  # pragma: no cover - opcoes nunca é vazia
 
 
 def _do_modelo(dados: dict[str, Any], total: int) -> dict[int, dict[str, Any]]:
@@ -511,7 +558,7 @@ def fundamentar(
     analises = analisar(con, settings, pedido, excluir)
     aviso: str | None = None
     try:
-        dados = chamar_modelo(settings, PROMPT_FUNDAMENTOS, _mensagem(analises, pedido.consideracoes), max_tokens=3000)
+        dados = _pedir_ao_modelo(settings, analises, pedido.consideracoes)
         respostas = _do_modelo(dados, len(analises))
     except ModeloIndisponivel as exc:
         log.warning("fundamentos_sem_modelo", extra={"erro": str(exc)})

@@ -30,6 +30,7 @@ TIPOS: tuple[TipoArgumento, ...] = (
             r"\b(prorroga\w*|dilac\w*|dilat\w*)\b",
             r"\b(mais|novo|maior|adicional|concess\w+ de|conceder|dar) (um )?prazo\b",
             r"\bprazo (maior|adicional|suplementar|extra)\b",
+            r"\b(requer\w*|solicit\w*|pede|pedido de) (um |o |de )?prazo\b",
             r"\b(tempo habil|mais tempo)\b",
         ),
     ),
