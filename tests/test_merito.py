@@ -26,17 +26,24 @@ INFRACAO = "DEIXAR DE ROÇAR OU LIMPAR TERRENO NÃO EDIFICADO COM FRENTE PARA LO
 OUTRA_INFRACAO = "DEIXAR DE CONSTRUIR PASSEIO EM TERRENO COM FRENTE PARA LOGRADOURO PÚBLICO"
 
 
-def _texto(defesa: str, analise: str, dispositivo: str) -> str:
+def _texto(defesa: str, analise: str, dispositivo: str, consideracoes: str = "") -> str:
+    fatos = f"Considerações fiscais: {consideracoes}\n" if consideracoes else ""
     return (
         "JUNTA INTEGRADA DE JULGAMENTO FISCAL - II\nRELATÓRIO\nO Defendente recorre do seguinte auto.\n"
-        f"Em sua defesa, o recorrente alega o seguinte:\n{defesa}\nFUNDAMENTAÇÃO\n"
+        f"{fatos}Em sua defesa, o recorrente alega o seguinte:\n{defesa}\nFUNDAMENTAÇÃO\n"
         f"A presente defesa é tempestiva.\nQuanto ao mérito, {analise}\nDISPOSITIVO DA DECISÃO\n{dispositivo}\n"
         "Belo Horizonte, 10 de março de 2025.\nRelator"
     )
 
 
 def _voto(
-    n: int, assunto: str, defesa: str, analise: str, dispositivo: str, infracao: str = INFRACAO
+    n: int,
+    assunto: str,
+    defesa: str,
+    analise: str,
+    dispositivo: str,
+    infracao: str = INFRACAO,
+    consideracoes: str = "",
 ) -> dict[str, Any]:
     return {
         "file_id": f"m{n}",
@@ -45,12 +52,13 @@ def _voto(
         "decisao_instancia": "Decisão de 1ª instância",
         "protocolo": f"31.0000{n:03d}/2025-00",
         "assunto": assunto,
-        "texto": _texto(defesa, analise, dispositivo),
+        "texto": _texto(defesa, analise, dispositivo, consideracoes),
         "autos": [{"numero": f"202500000{n:02d}AN", "infracao": infracao, "lei": "LEI 10534/12", "tipo": "AN"}],
         "drive_file_id_publico": f"drive{n}",
     }
 
 
+MATO = "Constatado lote com mato alto e acúmulo de lixo na vistoria."
 LIMPOU = "Que o lote já foi limpo, conforme fotos em anexo."
 PRAZO = "Solicito a prorrogação do prazo por mais 90 dias para limpar o lote."
 MANTIDO = "a regularização posterior não afasta a infração constatada pela fiscalização."
@@ -61,7 +69,14 @@ NEGADO = "não há justificativa para dilatar o prazo já concedido."
 VOTOS: list[tuple[dict[str, Any], str]] = [
     *[
         (
-            _voto(i, "Cancelamento do auto", LIMPOU, MANTIDO, "Pelo exposto, CONHEÇO DA DEFESA e INDEFIRO o pedido."),
+            _voto(
+                i,
+                "Cancelamento do auto",
+                LIMPOU,
+                MANTIDO,
+                "Pelo exposto, CONHEÇO DA DEFESA e INDEFIRO o pedido.",
+                consideracoes=MATO,
+            ),
             "indeferido",
         )
         for i in range(1, 6)
@@ -73,6 +88,7 @@ VOTOS: list[tuple[dict[str, Any], str]] = [
             LIMPOU,
             CANCELADO,
             "Pelo exposto, CONHEÇO e DEFIRO o pedido, restando cancelado o auto.",
+            consideracoes="Na vistoria o terreno estava roçado; constatado apenas entulho na calçada.",
         ),
         "deferido",
     ),
@@ -405,84 +421,140 @@ PEDIDO = {
 }
 
 
-def test_fundamentos_seguem_a_maioria_dos_precedentes(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def _enviado(modelo: Modelo) -> str:
+    return str(modelo.pedidos[-1]["messages"][1]["content"])
+
+
+def test_fundamentacao_num_so_texto(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     modelo = _usar_modelo(
         monkeypatch,
         {
-            "fundamentos": [
-                {
-                    "n": 1,
-                    "decisao": "rejeitar",
-                    "paragrafo": "Quanto à limpeza posterior, não assiste razão.",
-                    "fontes": ["P1"],
-                },
-                {"n": 2, "decisao": "acolher", "paragrafo": "Quanto ao prazo, cabe conceder.", "fontes": ["P99"]},
-            ]
+            "decisoes": {"cancelamento": "rejeitar", "prazo": "acolher"},
+            "texto": "A limpeza posterior não afasta a infração.\n\nCabe   conceder o prazo.\n\n\n",
+            "enfrentados": [2, 9],
+            "fontes": ["P1", "P99"],
+            "motivo_divergencia": "não houve",
         },
     )
     resposta = cliente.post("/api/relator/fundamentos", json=PEDIDO)
     assert resposta.status_code == 200
     corpo = resposta.json()
-    limpeza, prazo = corpo["fundamentos"]
+    assert corpo["texto"] == "A limpeza posterior não afasta a infração.\n\nCabe conceder o prazo."
+    cancelamento, prazo = corpo["decisoes"]
     # Pedido de cancelamento e prazo: só os votos com os dois pedidos.
-    assert (limpeza["alvo"], limpeza["precedentes"], limpeza["acolhidos"], limpeza["tendencia"]) == (
-        "cancelamento",
-        5,
-        0,
+    assert (cancelamento["alvo"], cancelamento["votos"], cancelamento["acolhidos"]) == ("cancelamento", 5, 0)
+    assert (cancelamento["tendencia"], cancelamento["decisao"], cancelamento["diverge"]) == (
         "rejeitar",
-    )
-    assert [f["id"] for f in limpeza["fontes"]] == ["P1"]
-    assert (prazo["alvo"], prazo["tendencia"], prazo["decisao"], prazo["diverge"]) == (
-        "prazo",
-        "acolher",
-        "acolher",
+        "rejeitar",
         False,
     )
-    # Fonte que não foi enviada não vale: ficam as enviadas.
-    assert prazo["fontes"]
-    assert all(f["id"] != "P99" for f in prazo["fontes"])
+    assert (prazo["alvo"], prazo["tendencia"], prazo["decisao"]) == ("prazo", "acolher", "acolher")
+    # Sem divergência, o motivo não vale.
+    assert corpo["motivo_divergencia"] is None
+    assert [(a["n"], a["igual"], a["enfrentado"]) for a in corpo["argumentos"]] == [(1, True, False), (2, True, True)]
+    # Fonte que não foi enviada não vale.
+    assert [f["id"] for f in corpo["fontes"]] == ["P1"]
     assert corpo["sugestao"] == {"cancelar": False, "prorrogar": True, "dias": 90}
     assert corpo["aviso"] is None
-    enviado = modelo.pedidos[0]["messages"][1]["content"]
+    enviado = _enviado(modelo)
     assert "[TELEFONE]" in enviado
     assert "99999-8888" not in enviado
+    assert '<pedido alvo="cancelamento"' in enviado
     assert 'tendencia="rejeitar"' in enviado
-    assert 'mais_parecidos="5"' in enviado
+    assert '<argumento n="2" pedido="prazo"' in enviado
     assert "<analise>" in enviado
-    assert (limpeza["semelhantes"], limpeza["semelhantes_acolhidos"]) == (5, 0)
     assert "<vade_mecum" in enviado
+
+
+def test_so_os_argumentos_com_precedente_igual_vao_ao_modelo(
+    cliente: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sem_igual = "Alega que o fiscal foi grosseiro e que chovia muito naquela tarde."
+    modelo = _usar_modelo(monkeypatch, {"decisoes": {"cancelamento": "rejeitar"}, "texto": "Texto."})
+    corpo = cliente.post(
+        "/api/relator/fundamentos",
+        json={**PEDIDO, "pedido": "cancelamento", "argumentos": [LIMPOU, sem_igual]},
+    ).json()
+    assert [(a["igual"], a["tipos"]) for a in corpo["argumentos"]] == [(True, ["regularizou_depois"]), (False, [])]
+    enviado = _enviado(modelo)
+    assert "o lote já foi limpo" in enviado
+    assert "grosseiro" not in enviado
+
+
+def test_so_os_argumentos_de_mais_votos_iguais_vao_ao_modelo(
+    cliente: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(merito, "MAX_ENFRENTADOS", 1)
+    modelo = _usar_modelo(monkeypatch, {"decisoes": {}, "texto": "Texto.", "enfrentados": [1, 2]})
+    corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
+    assert [(a["igual"], a["enviado"], a["enfrentado"]) for a in corpo["argumentos"]] == [
+        (True, True, True),
+        (True, False, False),
+    ]
+    assert '<argumento n="2"' not in _enviado(modelo)
+
+
+def test_ids_dos_precedentes_saem_do_texto(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    texto = "Não prospera, conforme P5. É rechaçada (P4).\n\nPor fim, conforme os precedentes P8 e P9, não cabe."
+    _usar_modelo(monkeypatch, {"decisoes": {}, "texto": texto})
+    corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
+    assert corpo["texto"] == "Não prospera. É rechaçada.\n\nPor fim, não cabe."
+
+
+def test_consideracoes_parecidas_dao_a_tendencia(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    modelo = _usar_modelo(monkeypatch, {"decisoes": {"cancelamento": "rejeitar"}, "texto": "Texto."})
+    corpo = cliente.post(
+        "/api/relator/fundamentos",
+        json={**PEDIDO, "pedido": "cancelamento", "consideracoes": "Lote com mato alto e lixo acumulado."},
+    ).json()
+    (decisao,) = corpo["decisoes"]
+    # Só os votos com considerações parecidas (1 a 5 mantiveram; o 6 tem outras palavras).
+    assert (decisao["semelhantes"], decisao["semelhantes_acolhidos"], decisao["tendencia"]) == (5, 0, "rejeitar")
+    enviado = _enviado(modelo)
+    assert "<consideracoes_do_precedente>Constatado lote com mato alto" in enviado
+
+
+def test_sem_consideracoes_compara_a_defesa(con: sqlite3.Connection, config: Settings) -> None:
+    pedido = PedidoFundamentos.model_validate({**PEDIDO, "pedido": "cancelamento", "consideracoes": ""})
+    (frente,) = merito.analisar(con, config, pedido).frentes
+    assert frente.semelhantes > 0
+    assert len(frente.parecidos) == 3
 
 
 def test_divergencia_da_maioria_fica_marcada(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     _usar_modelo(
         monkeypatch,
         {
-            "fundamentos": [
-                {
-                    "n": 1,
-                    "decisao": "acolher",
-                    "paragrafo": "O lote estava limpo na data da vistoria.",
-                    "fontes": ["P1"],
-                    "motivo_divergencia": "As fotos são anteriores à vistoria.",
-                }
-            ]
+            "decisoes": {"cancelamento": "acolher"},
+            "texto": "O lote estava limpo na data da vistoria.",
+            "enfrentados": [1],
+            "fontes": ["P1"],
+            "motivo_divergencia": "As fotos são anteriores à vistoria.",
         },
     )
     corpo = cliente.post(
         "/api/relator/fundamentos", json={**PEDIDO, "pedido": "cancelamento", "argumentos": [LIMPOU]}
     ).json()
-    fundamento = corpo["fundamentos"][0]
-    assert (fundamento["decisao"], fundamento["diverge"]) == ("acolher", True)
-    assert fundamento["motivo_divergencia"] == "As fotos são anteriores à vistoria."
+    (decisao,) = corpo["decisoes"]
+    assert (decisao["decisao"], decisao["diverge"]) == ("acolher", True)
+    assert corpo["motivo_divergencia"] == "As fotos são anteriores à vistoria."
     assert corpo["sugestao"]["cancelar"] is True
 
 
 def test_sem_modelo_vem_a_tendencia_e_um_aviso(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     _usar_modelo(monkeypatch, ModeloIndisponivel("HTTP 401", status=401))
     corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
-    assert [f["decisao"] for f in corpo["fundamentos"]] == ["rejeitar", "acolher"]
-    assert all(f["paragrafo"] == "" for f in corpo["fundamentos"])
+    assert [d["decisao"] for d in corpo["decisoes"]] == ["rejeitar", "acolher"]
+    assert corpo["texto"] == ""
+    assert corpo["fontes"]
     assert "maioria dos precedentes" in corpo["aviso"]
+
+
+def test_resposta_sem_texto_segue_a_tendencia(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    _usar_modelo(monkeypatch, {"decisoes": {"cancelamento": "acolher", "prazo": "talvez"}, "texto": 3})
+    corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
+    assert [d["decisao"] for d in corpo["decisoes"]] == ["rejeitar", "acolher"]
+    assert "não escreveu" in corpo["aviso"]
 
 
 def _pedido_grande() -> PedidoFundamentos:
@@ -492,19 +564,21 @@ def _pedido_grande() -> PedidoFundamentos:
     )
 
 
-def test_mensagem_cabe_no_limite_do_servico(con: sqlite3.Connection, config: Settings) -> None:
-    analises = merito.analisar(con, config, _pedido_grande())
-    completa = merito._mensagem(analises, _pedido_grande().consideracoes)
-    opcoes = merito.mensagens(analises, _pedido_grande().consideracoes)
+def test_mensagem_cabe_no_limite_do_servico(
+    con: sqlite3.Connection, config: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(merito, "LIMITE_CARACTERES", 8000)
+    caso = merito.analisar(con, config, _pedido_grande())
+    completa = merito._mensagem(caso)
+    opcoes = merito.mensagens(caso)
     assert len(completa) + len(merito.PROMPT_FUNDAMENTOS) > merito.LIMITE_CARACTERES
     assert len(opcoes[0]) + len(merito.PROMPT_FUNDAMENTOS) <= merito.LIMITE_CARACTERES
     assert opcoes == sorted(opcoes, key=len, reverse=True)
 
 
 def test_mensagem_pequena_vai_inteira(con: sqlite3.Connection, config: Settings) -> None:
-    pedido = PedidoFundamentos.model_validate(PEDIDO)
-    analises = merito.analisar(con, config, pedido)
-    assert merito.mensagens(analises, pedido.consideracoes)[0] == merito._mensagem(analises, pedido.consideracoes)
+    caso = merito.analisar(con, config, PedidoFundamentos.model_validate(PEDIDO))
+    assert merito.mensagens(caso)[0] == merito._mensagem(caso)
 
 
 class RecusaOGrande(Modelo):
@@ -518,36 +592,30 @@ class RecusaOGrande(Modelo):
 
 
 def test_pedido_grande_demais_tenta_a_mensagem_menor(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    falso = RecusaOGrande({"fundamentos": [{"n": 1, "decisao": "rejeitar", "paragrafo": "Texto um."}]})
+    falso = RecusaOGrande({"decisoes": {"cancelamento": "rejeitar", "prazo": "acolher"}, "texto": "Texto um."})
     monkeypatch.setattr(llm, "postar_chat", falso)
-    corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
+    corpo = cliente.post("/api/relator/fundamentos", json=_pedido_grande().model_dump()).json()
     tamanhos = [len(p["messages"][1]["content"]) for p in falso.pedidos]
     assert len(tamanhos) == 2
     assert tamanhos[1] < tamanhos[0]
-    assert corpo["fundamentos"][0]["paragrafo"] == "Texto um."
+    assert corpo["texto"] == "Texto um."
 
 
 def test_recusa_do_tamanho_sem_mensagem_menor_vira_aviso(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     falso = _usar_modelo(monkeypatch, ModeloIndisponivel("HTTP 413", status=413))
-    corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
-    assert len(falso.pedidos) == len(merito.NIVEIS)
+    corpo = cliente.post("/api/relator/fundamentos", json=_pedido_grande().model_dump()).json()
+    tamanhos = [len(p["messages"][1]["content"]) for p in falso.pedidos]
+    assert len(tamanhos) > 2
+    assert tamanhos == sorted(set(tamanhos), reverse=True)
     assert "maioria dos precedentes" in corpo["aviso"]
 
 
-def test_resposta_incompleta_do_modelo(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    _usar_modelo(monkeypatch, {"fundamentos": [{"n": 2, "decisao": "talvez", "paragrafo": 3}, "lixo", {"n": 9}]})
-    corpo = cliente.post("/api/relator/fundamentos", json=PEDIDO).json()
-    assert [f["decisao"] for f in corpo["fundamentos"]] == ["rejeitar", "acolher"]
-    assert corpo["fundamentos"][1]["paragrafo"] == ""
-    assert "não respondeu a todos" in corpo["aviso"]
-
-
-def test_argumento_raro_usa_a_base_inteira(con: sqlite3.Connection, config: Settings) -> None:
+def test_argumento_raro_nao_tem_precedente_igual(con: sqlite3.Connection, config: Settings) -> None:
     pedido = PedidoFundamentos.model_validate(
         {**PEDIDO, "pedido": "cancelamento", "argumentos": ["Requer o cancelamento."]}
     )
-    analise = merito.analisar(con, config, pedido)[0]
-    assert (analise.tipos, analise.precedentes, analise.acolhidos) == ([], 7, 1)
+    (argumento,) = merito.analisar(con, config, pedido).argumentos
+    assert (argumento.tipos, argumento.igual, argumento.exemplo) == ([], False, None)
 
 
 def test_fundamentos_validam_a_entrada(cliente: TestClient) -> None:

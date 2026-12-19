@@ -168,19 +168,19 @@ def avaliar_com_ia(con: sqlite3.Connection, settings: Settings, casos: list[Caso
         )
         inicio = time.monotonic()
         resposta = merito.fundamentar(con, settings, pedido, excluir=caso.file_id)
-        fundamento = resposta.fundamentos[0]
-        material = " ".join([caso.defesa, caso.consideracoes, *(f.trecho for f in fundamento.fontes)])
+        decisao = next(d for d in resposta.decisoes if d.alvo == alvo)
+        material = " ".join([caso.defesa, caso.consideracoes, *(f.trecho for f in resposta.fontes)])
         resultados.append(
             {
                 "file_id": caso.file_id,
                 "alvo": alvo,
                 "real": real,
-                "tendencia": fundamento.tendencia == "acolher",
-                "decisao": fundamento.decisao == "acolher",
-                "diverge": fundamento.diverge,
-                "precedentes": fundamento.precedentes,
-                "sem_paragrafo": not fundamento.paragrafo,
-                "normas_sem_fonte": normas_sem_fonte(fundamento.paragrafo, material),
+                "tendencia": decisao.tendencia == "acolher",
+                "decisao": decisao.decisao == "acolher",
+                "diverge": decisao.diverge,
+                "precedentes": decisao.semelhantes,
+                "sem_paragrafo": not resposta.texto,
+                "normas_sem_fonte": normas_sem_fonte(resposta.texto, material),
                 "sem_modelo": resposta.aviso is not None,
                 "segundos": round(time.monotonic() - inicio, 1),
             }

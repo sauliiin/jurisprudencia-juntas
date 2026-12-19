@@ -141,21 +141,27 @@ class PedidoFundamentos(BaseModel):
     consideracoes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_CONSIDERACOES)] = ""
 
 
-class Fundamento(BaseModel):
+class ArgumentoAnalisado(BaseModel):
+    n: int
     argumento: str
     alvo: Alvo = Field(description="O que o argumento sustenta: o cancelamento ou o prazo.")
     tipos: list[str]
-    precedentes: int = Field(description="Votos usados na contagem.")
+    igual: bool = Field(description="Há votos com argumento igual na mesma infração.")
+    enviado: bool = Field(description="Foi ao modelo: com precedente igual e entre os de mais votos iguais.")
+    precedentes: int = Field(description="Votos com argumento igual.")
     acolhidos: int
-    semelhantes: int = Field(description="Votos mais parecidos na defesa e nas considerações (até 15).")
+    enfrentado: bool = Field(description="O texto trata deste argumento.")
+
+
+class DecisaoDoPedido(BaseModel):
+    alvo: Alvo
+    votos: int = Field(description="Votos com o mesmo pedido e a mesma infração.")
+    acolhidos: int
+    semelhantes: int = Field(description="Votos com as considerações fiscais mais parecidas (até 15).")
     semelhantes_acolhidos: int
-    tendencia: Decisao = Field(description="A maioria dos precedentes (calculada em código).")
+    tendencia: Decisao = Field(description="A maioria dos mais parecidos (calculada em código).")
     decisao: Decisao
-    diverge: bool = Field(description="A decisão sugerida contraria a maioria dos precedentes.")
-    motivo_divergencia: str | None
-    paragrafo: str
-    fontes: list[PrecedenteCitado]
-    vade_mecum: list[str] = Field(description="Tópicos do Vade Mecum enviados ao modelo.")
+    diverge: bool = Field(description="A decisão sugerida contraria a maioria.")
 
 
 class Sugestao(BaseModel):
@@ -165,6 +171,11 @@ class Sugestao(BaseModel):
 
 
 class RespostaFundamentos(BaseModel):
-    fundamentos: list[Fundamento]
+    texto: str = Field(description="A fundamentação num único bloco; parágrafos separados por linha em branco.")
+    decisoes: list[DecisaoDoPedido]
+    motivo_divergencia: str | None
+    argumentos: list[ArgumentoAnalisado]
+    fontes: list[PrecedenteCitado]
+    vade_mecum: list[str] = Field(description="Tópicos do Vade Mecum enviados ao modelo.")
     sugestao: Sugestao
     aviso: str | None = None

@@ -313,7 +313,7 @@ sobre o pdfplumber) não cabe no pacote da busca. A API do acervo nunca importa 
 | `POST /api/relator/anonimizar` | Sugere trechos a ocultar (denunciante, fiscal, servidor). Só volta o que existe no texto, letra por letra; o relator decide cada um |
 | `POST /api/relator/resumo` | Lista os argumentos da defesa, sem inventar nada; matéria de ordem pessoal vira um item só, no fim |
 | `GET /api/relator/precedentes` | Votos de 1ª instância com o mesmo pedido e a mesma infração: contagem por resultado, lista filtrável (deferidos, indeferidos, não conhecidos) e, para cada pedido, os argumentos mais comuns com quanto cada um foi acolhido |
-| `POST /api/relator/fundamentos` | Para cada argumento da defesa, a maioria dos precedentes, a decisão sugerida e o parágrafo da fundamentação, com as fontes |
+| `POST /api/relator/fundamentos` | A fundamentação do mérito num único texto, a decisão sugerida para cada pedido (pela maioria dos votos com considerações parecidas), os argumentos com precedente igual e as fontes |
 
 As duas últimas leem o índice e por isso ficam na função da busca, não na do relator.
 
@@ -358,17 +358,24 @@ mesma infração**: prazo e cancelamento são decididos de forma muito diferente
 serve de precedente. A infração vale como a mesma quando o texto é igual ou quando um dos dois veio cortado e o
 outro começa por ele.
 
-Para cada argumento, o código conta os precedentes com o mesmo tipo de argumento e quantos acolheram o pedido; a
-maioria é a tendência. Também conta, entre os 15 mais parecidos com o caso na defesa e nas considerações fiscais
-(busca de texto completo), quantos acolheram. O modelo recebe as duas contagens, os votos mais parecidos (as
-considerações de cada um e a análise de mérito), o tópico do Vade Mecum e as considerações do caso, e escreve o
-parágrafo, a favor do cancelamento ou da prorrogação quando acolhe, pela manutenção quando rejeita. Se contrariar a maioria, precisa dizer por quê, e a resposta marca
-a divergência.
+Toda comparação é feita em código, antes do modelo, e só o que é relevante segue para ele:
 
-O Groq gratuito recusa (HTTP 413) pedidos acima de 8.000 tokens por minuto. Por isso a mensagem é montada para
-caber em cerca de 20 mil caracteres (~5.500 tokens): com muitos argumentos, encurta as considerações, os trechos e
-o Vade Mecum e envia menos precedentes por argumento. Se ainda assim vier o 413, tenta a versão menor. Se o modelo
-não responder, a decisão sugerida segue a maioria e o relator escreve o parágrafo.
+- **Considerações fiscais:** busca de texto completo pelos 15 votos com as considerações mais parecidas com as do
+  caso (sem considerações, pela defesa). A maioria deles é a tendência: sustentar o auto, cancelar ou prorrogar.
+  Os três mais parecidos seguem como fonte, com as considerações e a análise de mérito.
+- **Argumentos:** cada um é comparado com os já julgados (mesmo tipo de argumento na mesma infração). Só os que
+  têm precedentes iguais seguem, no máximo três (os de mais votos iguais), cada um com um exemplo. Os demais ficam
+  de fora da mensagem e aparecem na resposta como não enviados.
+
+O modelo recebe esse material, o tópico do Vade Mecum e as considerações do caso, decide cada pedido e escreve a
+fundamentação **num único texto**, enfrentando só os argumentos enviados que pesam na decisão. Se contrariar a
+maioria, precisa dizer por quê, e a resposta marca a divergência. Ids de precedente que escapem para o texto são
+retirados.
+
+O Groq gratuito recusa (HTTP 413) pedidos acima de 8.000 tokens por minuto. A seleção acima já deixa a mensagem
+pequena (cerca de 7 mil caracteres com oito argumentos); por garantia, ela é montada para caber em 20 mil
+caracteres (~5.500 tokens), e se ainda assim vier o 413, tenta uma versão menor. Se o modelo não responder, a
+decisão sugerida segue a maioria e o relator escreve o texto.
 
 [avaliar_merito.py](avaliar_merito.py) mede a contagem em todos os votos, sem o próprio voto na base
 ([avaliacao/contagem_merito.json](avaliacao/contagem_merito.json)):

@@ -115,7 +115,7 @@ def test_normas_sem_fonte() -> None:
 
 
 def test_com_modelo_falso_e_gravacao(indice: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    resposta = {"fundamentos": [{"n": 1, "decisao": "rejeitar", "paragrafo": "Não assiste razão.", "fontes": []}]}
+    resposta = {"decisoes": {"cancelamento": "rejeitar", "prazo": "rejeitar"}, "texto": "Não assiste razão."}
 
     def falso(_s: Settings, _c: str, _p: dict[str, Any], timeout: float) -> dict[str, Any]:
         return {"choices": [{"message": {"content": json.dumps(resposta)}}]}
