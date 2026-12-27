@@ -1,12 +1,12 @@
 {
   "counts": {
-    "arquivos_cache": 24288,
+    "arquivos_cache": 24291,
     "autos": 16250,
     "autos_cache": 1634,
     "jsonl_com_link_publico": 13433,
     "jsonl_registros": 13435,
-    "processados_no_marco": 24298,
-    "pulados": 10863,
+    "processados_no_marco": 24301,
+    "pulados": 10866,
     "votos_brutos_arquivos": 1749,
     "votos_indexados": 13435
   },
@@ -225,6 +225,7 @@
       "10FpjzJ0iJNSlIDwquPho14fOTuEcTdUD",
       "10GwipM1CwExg2yxlleQlK7Sdhmml5HlN",
       "10HaN0-EhQ__NubQ0Rth24Dyy1Kp20xaI",
+      "10ITzaf7_amT6ODvWSMl1ErVEc2CZG4y_",
       "10IaaCur_9kYnAMZ-2qVTf0FFewIvY0ZI",
       "10ItM-CSUVL9Fd8Opmp-fI_0REuHDr3rl",
       "10J2yGSGGIC-afYw70FkG-MYDqO3xT-cJ",
@@ -4248,6 +4249,7 @@
       "1O-HTZbI719ZPHNyXxf0qWiKdfmSQoWqQ",
       "1O-eyFOFpXkinWyT1ychwEoXhAwew7hNc",
       "1O0nG0WYr7NxLtPvI6ZAV2FcTJvNKfJB0",
+      "1O298nrtuMWkVjMYytptRD54veDwM1mmd",
       "1O3FAkkUu5uedNY8UvqCSkov4c_ZqPlIy",
       "1O3U7ThGOr2tR4VLJJIueNOvOl9vCWu_Z",
       "1O4BEW5X0OdfqZ-_B2FG8_Q5uFjyugJX_",
@@ -5368,6 +5370,7 @@
       "1URIWSM6T0f-DgHrjXPaw4naxT_1o5NYs",
       "1URKnJZuoZIONkQXmxiaxFwip9LrPYmrk",
       "1URZws3qyWmPL4wwgwCFBXZpiyUkvTThP",
+      "1URiIsX_bvv9BqylYL4d5VFQCz5vXrfwU",
       "1URo4yjPaSKhlFVPVj2FMp-4kaGmrRkQY",
       "1URv9lw0uPn3hnfxVRKJRs6FBJQ1OE8My",
       "1URzaptcmrGz8KdjRDVqRGXXx_XvLdwv7",
@@ -24330,5 +24333,5 @@
     "missing": 2
   },
   "schema": 1,
-  "updated_at": "2026-12-26T03:03:15-03:00"
+  "updated_at": "2026-12-27T03:03:17-03:00"
 }
